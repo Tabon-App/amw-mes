@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMW-MES v2 | Manufacturing Execution System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2230; --border:#2a3441;
+  --accent:#00b4d8; --accent2:#f97316; --success:#22c55e; --warning:#eab308;
+  --danger:#ef4444; --purple:#a855f7; --text:#e6edf3; --muted:#7d8590;
+  --font:'IBM Plex Sans Thai',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;display:flex;}
+
+/* SIDEBAR */
+.sidebar{width:230px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;}
+.logo{padding:16px;border-bottom:1px solid var(--border);}
+.logo-main{font-size:17px;font-weight:700;color:var(--accent);letter-spacing:2px;font-family:var(--mono);}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+.nav-section{padding:10px 0;border-bottom:1px solid var(--border);}
+.nav-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;padding:4px 16px 6px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;color:var(--muted);transition:all .15s;border-left:3px solid transparent;font-size:13px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(0,180,216,.08);color:var(--accent);border-left-color:var(--accent);}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.notif-dot{width:16px;height:16px;background:var(--danger);border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;margin-left:auto;}
+.status-bar{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border);}
+.status-dot{width:7px;height:7px;background:var(--success);border-radius:50%;display:inline-block;margin-right:6px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* MAIN */
+.main{margin-left:230px;flex:1;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.page-title{font-size:15px;font-weight:600;}
+.page-path{font-size:11px;color:var(--muted);margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.badge{font-size:11px;font-family:var(--mono);padding:3px 8px;border-radius:4px;font-weight:600;}
+.badge-blue{background:rgba(0,180,216,.15);color:var(--accent);}
+.badge-orange{background:rgba(249,115,22,.15);color:var(--accent2);}
+.badge-green{background:rgba(34,197,94,.15);color:var(--success);}
+.badge-red{background:rgba(239,68,68,.15);color:var(--danger);}
+.badge-yellow{background:rgba(234,179,8,.15);color:var(--warning);}
+.badge-purple{background:rgba(168,85,247,.15);color:var(--purple);}
+.content{padding:20px;}
+.page-section{display:none;}
+.page-section.active{display:block;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.kpi-grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+.kpi-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.kpi-card.blue::before{background:var(--accent);}
+.kpi-card.orange::before{background:var(--accent2);}
+.kpi-card.green::before{background:var(--success);}
+.kpi-card.yellow::before{background:var(--warning);}
+.kpi-card.red::before{background:var(--danger);}
+.kpi-card.purple::before{background:var(--purple);}
+.kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.kpi-value{font-size:26px;font-weight:700;font-family:var(--mono);margin:5px 0 3px;}
+.kpi-sub{font-size:11px;color:var(--muted);}
+.kpi-trend{font-size:11px;margin-top:6px;}
+.trend-up{color:var(--success);}
+.trend-down{color:var(--danger);}
+
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+.grid-3-1{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;}
+.card-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2);}
+.card-title{font-size:13px;font-weight:600;}
+.card-body{padding:14px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;padding:9px 11px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface2);}
+tbody td{padding:9px 11px;border-bottom:1px solid rgba(42,52,65,.5);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.02);}
+.mono{font-family:var(--mono);font-size:12px;}
+
+/* STATUS */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;}
+.pill::before{content:'●';font-size:8px;}
+.pill-green{background:rgba(34,197,94,.1);color:var(--success);}
+.pill-yellow{background:rgba(234,179,8,.1);color:var(--warning);}
+.pill-red{background:rgba(239,68,68,.1);color:var(--danger);}
+.pill-blue{background:rgba(0,180,216,.1);color:var(--accent);}
+.pill-gray{background:rgba(125,133,144,.1);color:var(--muted);}
+.pill-purple{background:rgba(168,85,247,.1);color:var(--purple);}
+
+/* BUTTONS */
+.btn{padding:7px 13px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:var(--font);display:inline-flex;align-items:center;gap:5px;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:#00cef5;}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{background:var(--border);}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3);}
+.btn-sm{padding:4px 9px;font-size:11px;}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+.form-row-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:11px;color:var(--muted);}
+.form-control{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 9px;border-radius:6px;font-size:13px;font-family:var(--font);outline:none;transition:border .15s;width:100%;}
+.form-control:focus{border-color:var(--accent);}
+select.form-control option{background:var(--surface2);}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:10px;width:700px;max-width:95vw;max-height:92vh;overflow-y:auto;}
+.modal-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--surface2);position:sticky;top:0;z-index:1;}
+.modal-body{padding:18px;}
+.modal-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:var(--surface2);}
+.btn-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;}
+
+/* SEARCH */
+.search-bar{display:flex;gap:8px;margin-bottom:14px;align-items:center;}
+.search-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 11px;border-radius:6px;font-size:13px;font-family:var(--font);outline:none;}
+.search-input:focus{border-color:var(--accent);}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:10px 0;}
+
+/* COST */
+.cost-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(42,52,65,.5);font-size:13px;}
+.cost-row:last-child{border-bottom:none;}
+.cost-total{display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700;font-size:15px;color:var(--accent);}
+
+/* SECTION HEADER */
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.section-title{font-size:15px;font-weight:600;}
+
+/* INFO GRID */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.info-item{padding:8px;background:var(--surface2);border-radius:6px;}
+.info-item-label{font-size:10px;color:var(--muted);}
+.info-item-value{font-size:14px;font-weight:600;margin-top:2px;font-family:var(--mono);}
+
+/* OEE RING */
+.oee-ring{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;margin:0 auto 6px;}
+.oee-ring::after{content:'';position:absolute;width:68px;height:68px;background:var(--surface);border-radius:50%;}
+.oee-value{position:relative;z-index:1;font-family:var(--mono);font-size:16px;font-weight:700;}
+
+/* MACHINE CARD */
+.machine-card{padding:10px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--success);}
+.machine-card.down{border-left-color:var(--danger);}
+.machine-card.warn{border-left-color:var(--warning);}
+
+/* GAUGE */
+.gauge-wrap{text-align:center;padding:8px;}
+.gauge-label{font-size:11px;color:var(--muted);margin-bottom:4px;}
+.gauge-value{font-size:20px;font-weight:700;font-family:var(--mono);}
+
+/* COMPARE BAR */
+.compare-row{margin-bottom:10px;}
+.compare-labels{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.compare-bars{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.bar-estimate{height:8px;background:var(--border);border-radius:3px;overflow:hidden;}
+.bar-actual{height:8px;background:var(--border);border-radius:3px;overflow:hidden;}
+
+/* HR CARD */
+.hr-stat{text-align:center;padding:10px;background:var(--surface2);border-radius:8px;}
+.hr-stat-val{font-size:28px;font-weight:700;font-family:var(--mono);}
+.hr-stat-label{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* TABS */
+.tab-row{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px;}
+.tab{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover{color:var(--text);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* CHART BARS */
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:100px;padding:0 4px;}
+.bar-group{display:flex;flex-direction:column;align-items:center;flex:1;gap:3px;}
+.bar-val{font-size:10px;font-family:var(--mono);color:var(--muted);}
+.bar-fill{width:100%;border-radius:3px 3px 0 0;min-height:4px;}
+.bar-label{font-size:10px;color:var(--muted);}
+
+/* SUPPLIER */
+.supplier-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(42,52,65,.4);}
+.supplier-row:last-child{border-bottom:none;}
+
+/* ALERT BOX */
+.alert-box{padding:10px 12px;border-radius:6px;font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.alert-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--danger);}
+.alert-warning{background:rgba(234,179,8,.1);border:1px solid rgba(234,179,8,.3);color:var(--warning);}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-main">AMW-MES</div>
+    <div class="logo-sub">Manufacturing Execution System v2</div>
+  </div>
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span> Main Dashboard</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Production</div>
+      <div class="nav-item" onclick="showPage('production-target',this)"><span class="nav-icon">🎯</span> เป้าการผลิต</div>
+      <div class="nav-item" onclick="showPage('workorder',this)"><span class="nav-icon">📋</span> Work Order</div>
+      <div class="nav-item" onclick="showPage('bom',this)"><span class="nav-icon">🔩</span> Item Code / BOM</div>
+      <div class="nav-item" onclick="showPage('daily-report',this)"><span class="nav-icon">📈</span> รายงานผลผลิตรายวัน</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Real-time Status</div>
+      <div class="nav-item" onclick="showPage('machine-status',this)"><span class="nav-icon">⚙️</span> สถานะเครื่องจักร</div>
+      <div class="nav-item" onclick="showPage('employee-status',this)"><span class="nav-icon">👷</span> สถานะพนักงาน</div>
+      <div class="nav-item" onclick="showPage('supplier-status',this)"><span class="nav-icon">🚛</span> ซัพพลายเออร์</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Materials</div>
+      <div class="nav-item" onclick="showPage('stock',this)"><span class="nav-icon">📦</span> Raw Material Stock<div class="notif-dot">3</div></div>
+      <div class="nav-item" onclick="showPage('receive',this)"><span class="nav-icon">🚚</span> รับ-เบิกวัตถุดิบ</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Finance & HR</div>
+      <div class="nav-item" onclick="showPage('cost',this)"><span class="nav-icon">💰</span> ต้นทุน Estimate vs Actual</div>
+      <div class="nav-item" onclick="showPage('hr',this)"><span class="nav-icon">👥</span> HR: ขาด/ลา/มาสาย</div>
+    </div>
+  </nav>
+  <div class="status-bar">
+    <div style="font-size:11px;color:var(--muted)"><span class="status-dot"></span>ระบบทำงานปกติ</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--mono)" id="clock"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Main Dashboard</div>
+      <div class="page-path" id="topbar-path">AMW-MES / Overview</div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-blue">Shift: DAY</span>
+      <span class="badge badge-orange">Line: 3 Active</span>
+      <span class="badge badge-green">OEE: 78%</span>
+      <span class="badge badge-yellow" id="live-badge">🔴 LIVE</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+  <!-- ====== MAIN DASHBOARD ====== -->
+  <div class="page-section active" id="page-dashboard">
+
+    <!-- GROUP 1: เป้าการผลิต + งานสำเร็จ -->
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">📌 กลุ่ม 1 — เป้าการผลิต & งานสำเร็จ</div>
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">เป้าผลิตเดือนนี้</div>
+        <div class="kpi-value" style="color:var(--accent)">6,200</div>
+        <div class="kpi-sub">ผลิตได้แล้ว 4,847 ชิ้น</div>
+        <div style="margin-top:6px"><div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--accent)"></div></div></div>
+        <div class="kpi-trend trend-up">↑ 78% — เหลือ 9 วัน</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">เป้าผลิตวันนี้</div>
+        <div class="kpi-value" style="color:var(--success)">300</div>
+        <div class="kpi-sub">ผลิตได้แล้ว 247 ชิ้น</div>
+        <div style="margin-top:6px"><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--success)"></div></div></div>
+        <div class="kpi-trend trend-up">↑ 82% — เหลือ 3 ชม.</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-label">Estimate vs Actual Cost</div>
+        <div class="kpi-value" style="color:var(--warning);font-size:18px">+8.5%</div>
+        <div class="kpi-sub">Actual ฿258K / Est. ฿238K</div>
+        <div class="kpi-trend trend-down">↑ ต้นทุนเกินเป้า</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">งานสำเร็จ (WO)</div>
+        <div class="kpi-value" style="color:var(--accent2)">73%</div>
+        <div class="kpi-sub">8 จาก 14 WO เสร็จแล้ว</div>
+        <div class="kpi-trend trend-up">↑ 2 WO เสร็จวันนี้</div>
+      </div>
+    </div>
+
+    <!-- GROUP 2: สถานะ Real-time -->
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">⚡ กลุ่ม 2 — สถานะ Real-time (เครื่องจักร / พนักงาน / ซัพพลายเออร์)</div>
+    <div class="grid-3">
+      <!-- เครื่องจักร -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">⚙️ เครื่องจักร</span><span class="badge badge-green">3/4 Running</span></div>
+        <div class="card-body" style="padding:10px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="machine-card">
+              <div style="font-size:11px;color:var(--muted)">CNC-001</div>
+              <div style="font-size:12px;font-weight:600;color:var(--success)">RUNNING</div>
+              <div style="font-size:11px">เป้า: 50/ชม. | ได้: 44</div>
+              <div style="margin-top:4px"><div class="progress-bar"><div class="progress-fill" style="width:88%;background:var(--success)"></div></div></div>
+            </div>
+            <div class="machine-card">
+              <div style="font-size:11px;color:var(--muted)">LASER-001</div>
+              <div style="font-size:12px;font-weight:600;color:var(--success)">RUNNING</div>
+              <div style="font-size:11px">เป้า: 30/ชม. | ได้: 27</div>
+              <div style="margin-top:4px"><div class="progress-bar"><div class="progress-fill" style="width:90%;background:var(--success)"></div></div></div>
+            </div>
+            <div class="machine-card">
+              <div style="font-size:11px;color:var(--muted)">BEND-001</div>
+              <div style="font-size:12px;font-weight:600;color:var(--success)">RUNNING</div>
+              <div style="font-size:11px">เป้า: 40/ชม. | ได้: 38</div>
+              <div style="margin-top:4px"><div class="progress-bar"><div class="progress-fill" style="width:95%;background:var(--success)"></div></div></div>
+            </div>
+            <div class="machine-card down">
+              <div style="font-size:11px;color:var(--muted)">WELD-001</div>
+              <div style="font-size:12px;font-weight:600;color:var(--danger)">BREAKDOWN</div>
+              <div style="font-size:11px;color:var(--danger)">⚠ แจ้งซ่อม 10:30</div>
+              <div style="margin-top:4px"><div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--danger)"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- พนักงาน -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">👷 พนักงาน</span><span class="badge badge-blue">วันนี้</span></div>
+        <div class="card-body" style="padding:10px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+            <div class="hr-stat"><div class="hr-stat-val" style="color:var(--success)">42</div><div class="hr-stat-label">มาทำงาน</div></div>
+            <div class="hr-stat"><div class="hr-stat-val" style="color:var(--danger)">3</div><div class="hr-stat-label">ขาด</div></div>
+            <div class="hr-stat"><div class="hr-stat-val" style="color:var(--warning)">2</div><div class="hr-stat-label">ลา</div></div>
+            <div class="hr-stat"><div class="hr-stat-val" style="color:var(--accent2)">5</div><div class="hr-stat-label">มาสาย</div></div>
+          </div>
+          <div style="background:var(--surface2);border-radius:6px;padding:8px">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px">อัตราการมาทำงาน</div>
+            <div class="progress-bar" style="height:10px"><div class="progress-fill" style="width:89%;background:var(--success)"></div></div>
+            <div style="font-size:12px;font-family:var(--mono);margin-top:4px;color:var(--success)">89% (42/47)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ซัพพลายเออร์ -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">🚛 ซัพพลายเออร์</span><span class="badge badge-orange">4 รายการรอ</span></div>
+        <div class="card-body" style="padding:10px">
+          <div class="supplier-row">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:600">บ.สยามเหล็กกล้า</div>
+              <div style="font-size:11px;color:var(--muted)">เหล็กแผ่น 200kg — PO-240601</div>
+            </div>
+            <span class="pill pill-green">ส่งแล้ว</span>
+          </div>
+          <div class="supplier-row">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:600">บ.อลูมิเนียมไทย</div>
+              <div style="font-size:11px;color:var(--muted)">อลูมิเนียม 100kg — PO-240602</div>
+            </div>
+            <span class="pill pill-blue">อยู่ระหว่างส่ง</span>
+          </div>
+          <div class="supplier-row">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:600">บ.เชื่อมทอง</div>
+              <div style="font-size:11px;color:var(--muted)">ลวดเชื่อม 20ม้วน — PO-240603</div>
+            </div>
+            <span class="pill pill-yellow">รอยืนยัน</span>
+          </div>
+          <div class="supplier-row">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:600">บ.เคมีภัณฑ์</div>
+              <div style="font-size:11px;color:var(--muted)">น้ำมัน CNC 50L — PO-240604</div>
+            </div>
+            <span class="pill pill-red">เกินกำหนด</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROUP 3: Estimate vs Actual Cost -->
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">💰 กลุ่ม 3 — Estimate vs Actual Cost (วัสดุ / แรงงาน / เครื่องจักร / งานแต่ละงาน)</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">ต้นทุนรวม — Estimate vs Actual</span></div>
+        <div class="card-body">
+          <!-- วัสดุ -->
+          <div class="compare-row">
+            <div class="compare-labels">
+              <span>🔵 วัสดุ (Raw Mat)</span>
+              <span><span style="color:var(--muted);font-family:var(--mono)">Est ฿110K</span> vs <span style="color:var(--danger);font-family:var(--mono)">Act ฿124K</span> <span class="badge badge-red">+13%</span></span>
+            </div>
+            <div class="compare-bars">
+              <div class="bar-estimate"><div class="progress-fill" style="width:89%;background:var(--accent);height:8px;border-radius:3px"></div></div>
+              <div class="bar-actual"><div class="progress-fill" style="width:100%;background:var(--danger);height:8px;border-radius:3px"></div></div>
+            </div>
+          </div>
+          <!-- แรงงาน -->
+          <div class="compare-row">
+            <div class="compare-labels">
+              <span>🟠 ค่าแรง (Labor)</span>
+              <span><span style="color:var(--muted);font-family:var(--mono)">Est ฿90K</span> vs <span style="color:var(--success);font-family:var(--mono)">Act ฿86K</span> <span class="badge badge-green">-4%</span></span>
+            </div>
+            <div class="compare-bars">
+              <div class="bar-estimate"><div class="progress-fill" style="width:100%;background:var(--accent2);height:8px;border-radius:3px"></div></div>
+              <div class="bar-actual"><div class="progress-fill" style="width:96%;background:var(--success);height:8px;border-radius:3px"></div></div>
+            </div>
+          </div>
+          <!-- เครื่องจักร -->
+          <div class="compare-row">
+            <div class="compare-labels">
+              <span>🟢 เครื่องจักร+OH</span>
+              <span><span style="color:var(--muted);font-family:var(--mono)">Est ฿38K</span> vs <span style="color:var(--warning);font-family:var(--mono)">Act ฿47K</span> <span class="badge badge-yellow">+24%</span></span>
+            </div>
+            <div class="compare-bars">
+              <div class="bar-estimate"><div class="progress-fill" style="width:81%;background:var(--success);height:8px;border-radius:3px"></div></div>
+              <div class="bar-actual"><div class="progress-fill" style="width:100%;background:var(--warning);height:8px;border-radius:3px"></div></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="cost-total">
+            <span>รวม: Est ฿238K → Actual ฿258K</span>
+            <span class="badge badge-red">+8.5%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">ต้นทุนแยก Work Order</span></div>
+        <div class="card-body" style="padding:0">
+          <table>
+            <thead><tr><th>WO</th><th>ชิ้นงาน</th><th>Est/ชิ้น</th><th>Act/ชิ้น</th><th>Δ%</th><th>Margin</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="mono">WO-001</td><td>Bracket A01</td>
+                <td class="mono">฿260</td><td class="mono">฿285</td>
+                <td><span class="badge badge-red">+9.6%</span></td>
+                <td class="mono" style="color:var(--success)">32%</td>
+              </tr>
+              <tr>
+                <td class="mono">WO-002</td><td>Frame XL-200</td>
+                <td class="mono">฿1,150</td><td class="mono">฿1,240</td>
+                <td><span class="badge badge-red">+7.8%</span></td>
+                <td class="mono" style="color:var(--success)">31%</td>
+              </tr>
+              <tr>
+                <td class="mono">WO-003</td><td>Panel B-05</td>
+                <td class="mono">฿480</td><td class="mono">฿465</td>
+                <td><span class="badge badge-green">-3.1%</span></td>
+                <td class="mono" style="color:var(--success)">28%</td>
+              </tr>
+              <tr>
+                <td class="mono">WO-005</td><td>Cover C-03</td>
+                <td class="mono">฿490</td><td class="mono">฿558</td>
+                <td><span class="badge badge-red">+13.9%</span></td>
+                <td class="mono" style="color:var(--danger)">-7%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROUP 4: HR -->
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">👥 กลุ่ม 4 — HR: ขาด / ลา / มาสาย รายคน</div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">สรุป HR เดือนมิถุนายน 2026</span>
+        <div style="display:flex;gap:8px">
+          <span class="badge badge-red">ขาด 8 ครั้ง</span>
+          <span class="badge badge-yellow">ลา 12 ครั้ง</span>
+          <span class="badge badge-orange">สาย 23 ครั้ง</span>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>ชื่อพนักงาน</th><th>แผนก</th><th>ขาด</th><th>ลาป่วย</th><th>ลากิจ</th><th>มาสาย</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>สมชาย ใจดี</td><td>CNC</td>
+              <td class="mono" style="color:var(--danger)">2</td>
+              <td class="mono">1</td><td class="mono">0</td>
+              <td class="mono" style="color:var(--warning)">5</td>
+              <td><span class="pill pill-yellow">ระวัง</span></td>
+              <td style="font-size:12px;color:var(--muted)">ขาดซ้ำ — คุยแล้ว</td>
+            </tr>
+            <tr>
+              <td>วิชัย สมใจ</td><td>Welding</td>
+              <td class="mono">0</td><td class="mono">3</td><td class="mono">1</td>
+              <td class="mono">1</td>
+              <td><span class="pill pill-green">ปกติ</span></td>
+              <td style="font-size:12px;color:var(--muted)">ลาป่วย — มีใบแพทย์</td>
+            </tr>
+            <tr>
+              <td>ประเสริฐ มีสุข</td><td>Laser</td>
+              <td class="mono" style="color:var(--danger)">4</td>
+              <td class="mono">0</td><td class="mono">0</td>
+              <td class="mono" style="color:var(--danger)">8</td>
+              <td><span class="pill pill-red">วิกฤต</span></td>
+              <td style="font-size:12px;color:var(--danger)">⚠ HR ต้องดำเนินการ</td>
+            </tr>
+            <tr>
+              <td>สุดา รักงาน</td><td>QC</td>
+              <td class="mono">0</td><td class="mono">1</td><td class="mono">2</td>
+              <td class="mono">2</td>
+              <td><span class="pill pill-green">ปกติ</span></td>
+              <td style="font-size:12px;color:var(--muted)">—</td>
+            </tr>
+            <tr>
+              <td>อนันต์ ตั้งใจ</td><td>Bending</td>
+              <td class="mono">0</td><td class="mono">0</td><td class="mono">1</td>
+              <td class="mono">1</td>
+              <td><span class="pill pill-green">ดี</span></td>
+              <td style="font-size:12px;color:var(--muted)">ไม่มีปัญหา</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== เป้าการผลิต ====== -->
+  <div class="page-section" id="page-production-target">
+    <div class="section-header">
+      <div class="section-title">🎯 เป้าหมายการผลิต</div>
+      <button class="btn btn-primary" onclick="openModal('modal-set-target')">+ ตั้งเป้าการผลิต</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-label">เป้าเดือนนี้</div>
+        <div class="kpi-value" style="color:var(--accent)">6,200</div>
+        <div class="kpi-sub">ผลิตได้ 4,847 ชิ้น</div>
+        <div style="margin-top:6px"><div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--accent)"></div></div></div>
+        <div class="kpi-trend trend-up">78% — เหลือ 9 วัน</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">เป้าวันนี้</div>
+        <div class="kpi-value" style="color:var(--success)">300</div>
+        <div class="kpi-sub">ผลิตได้ 247 ชิ้น</div>
+        <div style="margin-top:6px"><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--success)"></div></div></div>
+        <div class="kpi-trend trend-up">82%</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">% งานสำเร็จ (WO)</div>
+        <div class="kpi-value" style="color:var(--accent2)">73%</div>
+        <div class="kpi-sub">8/14 WO เสร็จแล้ว</div>
+        <div class="kpi-trend trend-up">↑ 2 WO วันนี้</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-label">ของเสีย/Reject</div>
+        <div class="kpi-value" style="color:var(--warning)">1.8%</div>
+        <div class="kpi-sub">เป้า &lt; 2%</div>
+        <div class="kpi-trend trend-up">✓ อยู่ในเกณฑ์</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">ผลผลิตรายวัน — มิถุนายน 2026</span></div>
+      <div class="card-body">
+        <div class="bar-chart">
+          <div class="bar-group"><div class="bar-val">280</div><div class="bar-fill" style="height:70%;background:var(--success)"></div><div class="bar-label">2</div></div>
+          <div class="bar-group"><div class="bar-val">295</div><div class="bar-fill" style="height:75%;background:var(--success)"></div><div class="bar-label">3</div></div>
+          <div class="bar-group"><div class="bar-val">260</div><div class="bar-fill" style="height:65%;background:var(--accent)"></div><div class="bar-label">4</div></div>
+          <div class="bar-group"><div class="bar-val">310</div><div class="bar-fill" style="height:78%;background:var(--success)"></div><div class="bar-label">5</div></div>
+          <div class="bar-group"><div class="bar-val">0</div><div class="bar-fill" style="height:5%;background:var(--border)"></div><div class="bar-label">6</div></div>
+          <div class="bar-group"><div class="bar-val">0</div><div class="bar-fill" style="height:5%;background:var(--border)"></div><div class="bar-label">7</div></div>
+          <div class="bar-group"><div class="bar-val">290</div><div class="bar-fill" style="height:73%;background:var(--success)"></div><div class="bar-label">8</div></div>
+          <div class="bar-group"><div class="bar-val" style="color:var(--accent)">247</div><div class="bar-fill" style="height:62%;background:var(--accent);opacity:.7"></div><div class="bar-label" style="color:var(--accent)">9★</div></div>
+        </div>
+        <div style="display:flex;justify-content:center;gap:16px;font-size:11px;color:var(--muted);margin-top:6px">
+          <span>🟩 ≥ เป้า</span><span>🟦 กำลังผลิต</span><span>⬛ หยุด</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== WORK ORDER ====== -->
+  <div class="page-section" id="page-workorder">
+    <div class="section-header">
+      <div class="section-title">📋 Work Order</div>
+      <button class="btn btn-primary" onclick="openModal('modal-wo')">+ สร้าง WO ใหม่</button>
+    </div>
+    <div class="search-bar">
+      <input class="search-input" placeholder="🔍 ค้นหา WO No., ชื่อชิ้นงาน, ลูกค้า..." />
+      <select class="form-control" style="width:140px"><option>ทุก Status</option><option>กำลังผลิต</option><option>รอผลิต</option><option>เสร็จแล้ว</option><option>ล่าช้า</option></select>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>WO No.</th><th>Item Code</th><th>ชิ้นงาน</th><th>ลูกค้า</th><th>สั่ง</th><th>เสร็จ</th><th>กำหนดส่ง</th><th>Est/ชิ้น</th><th>Act/ชิ้น</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">WO-2606-001</td><td class="mono">FG-BR-A01</td><td>Bracket A01</td><td>PTT-GC</td><td class="mono">50</td><td class="mono" style="color:var(--success)">50✓</td><td class="mono">10/06</td><td class="mono">฿260</td><td class="mono" style="color:var(--danger)">฿285</td><td><span class="pill pill-green">เสร็จ</span></td></tr>
+            <tr><td class="mono">WO-2606-002</td><td class="mono">FG-FR-X200</td><td>Frame XL-200</td><td>KKF-NR</td><td class="mono">30</td><td class="mono" style="color:var(--accent)">21</td><td class="mono">12/06</td><td class="mono">฿1,150</td><td class="mono" style="color:var(--danger)">฿1,240</td><td><span class="pill pill-blue">กำลังผลิต</span></td></tr>
+            <tr><td class="mono">WO-2606-003</td><td class="mono">FG-PL-B05</td><td>Panel B-05</td><td>AMW</td><td class="mono">80</td><td class="mono" style="color:var(--accent)">36</td><td class="mono">15/06</td><td class="mono">฿480</td><td class="mono" style="color:var(--success)">฿465</td><td><span class="pill pill-blue">กำลังผลิต</span></td></tr>
+            <tr><td class="mono">WO-2606-004</td><td class="mono">FG-SH-S12</td><td>Shaft ST-12</td><td>IRPC</td><td class="mono">20</td><td class="mono" style="color:var(--muted)">0</td><td class="mono">18/06</td><td class="mono">฿320</td><td class="mono" style="color:var(--muted)">—</td><td><span class="pill pill-gray">รอผลิต</span></td></tr>
+            <tr><td class="mono">WO-2606-005</td><td class="mono">FG-CV-C03</td><td>Cover C-03</td><td>PTT-GC</td><td class="mono">15</td><td class="mono" style="color:var(--warning)">3</td><td class="mono" style="color:var(--danger)">08/06</td><td class="mono">฿490</td><td class="mono" style="color:var(--danger)">฿558</td><td><span class="pill pill-yellow">ล่าช้า</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== BOM ====== -->
+  <div class="page-section" id="page-bom">
+    <div class="section-header">
+      <div class="section-title">🔩 Item Code & BOM</div>
+      <button class="btn btn-primary" onclick="openModal('modal-bom')">+ เพิ่ม Item</button>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>Item Code</th><th>ชื่อ</th><th>ประเภท</th><th>หน่วย</th><th>BOM</th><th>Est Cost</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">FG-BR-A01</td><td>Bracket AMW-A01</td><td><span class="badge badge-green">Finished</span></td><td>ชิ้น</td><td class="mono">4</td><td class="mono" style="color:var(--accent)">฿260</td><td><button class="btn btn-secondary btn-sm" onclick="openModal('modal-bom-detail')">BOM</button></td></tr>
+            <tr><td class="mono">FG-FR-X200</td><td>Frame XL-200</td><td><span class="badge badge-green">Finished</span></td><td>ชิ้น</td><td class="mono">6</td><td class="mono" style="color:var(--accent)">฿1,150</td><td><button class="btn btn-secondary btn-sm" onclick="openModal('modal-bom-detail')">BOM</button></td></tr>
+            <tr><td class="mono">RM-ST-001</td><td>เหล็กแผ่น SS400 2mm</td><td><span class="badge badge-blue">Raw Mat</span></td><td>kg</td><td class="mono">—</td><td class="mono">฿38/kg</td><td><button class="btn btn-secondary btn-sm">แก้ไข</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== DAILY REPORT ====== -->
+  <div class="page-section" id="page-daily-report">
+    <div class="section-header">
+      <div class="section-title">📈 รายงานผลผลิตรายวัน</div>
+      <div style="display:flex;gap:8px">
+        <input type="date" class="form-control" value="2026-06-09" style="width:160px">
+        <button class="btn btn-primary" onclick="openModal('modal-daily-input')">+ บันทึกผลผลิต</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>WO No.</th><th>ชิ้นงาน</th><th>เป้าวันนี้</th><th>ผลิตได้</th><th>NG/Reject</th><th>%Achieve</th><th>Est Cost</th><th>Actual Cost</th><th>Δ%</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">WO-2606-002</td><td>Frame XL-200</td><td class="mono">15</td><td class="mono" style="color:var(--success)">14</td><td class="mono" style="color:var(--danger)">1</td><td><span class="pill pill-yellow">93%</span></td><td class="mono">฿17,250</td><td class="mono" style="color:var(--danger)">฿17,360</td><td><span class="badge badge-red">+0.6%</span></td></tr>
+            <tr><td class="mono">WO-2606-003</td><td>Panel B-05</td><td class="mono">40</td><td class="mono" style="color:var(--success)">36</td><td class="mono" style="color:var(--danger)">2</td><td><span class="pill pill-yellow">90%</span></td><td class="mono">฿19,200</td><td class="mono" style="color:var(--success)">฿16,740</td><td><span class="badge badge-green">-13%</span></td></tr>
+            <tr><td class="mono">WO-2606-005</td><td>Cover C-03</td><td class="mono">10</td><td class="mono" style="color:var(--danger)">3</td><td class="mono">0</td><td><span class="pill pill-red">30%</span></td><td class="mono">฿4,900</td><td class="mono" style="color:var(--danger)">฿1,674</td><td><span class="badge badge-yellow">ต่ำกว่าเป้า</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MACHINE STATUS ====== -->
+  <div class="page-section" id="page-machine-status">
+    <div class="section-header">
+      <div class="section-title">⚙️ สถานะเครื่องจักร Real-time</div>
+      <button class="btn btn-primary" onclick="openModal('modal-machine-log')">+ บันทึก Breakdown</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-label">Running</div><div class="kpi-value" style="color:var(--success)">3</div><div class="kpi-sub">เครื่องจักรกำลังทำงาน</div></div>
+      <div class="kpi-card red"><div class="kpi-label">Breakdown</div><div class="kpi-value" style="color:var(--danger)">1</div><div class="kpi-sub">WELD-001 หยุด 10:30</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">OEE รวม</div><div class="kpi-value" style="color:var(--accent)">78%</div><div class="kpi-sub">A:92 P:88 Q:96</div></div>
+      <div class="kpi-card yellow"><div class="kpi-label">Downtime วันนี้</div><div class="kpi-value" style="color:var(--warning)">2.5 ชม.</div><div class="kpi-sub">จาก WELD-001</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">รายละเอียดแต่ละเครื่อง</span></div>
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>เครื่องจักร</th><th>แผนก</th><th>Status</th><th>เป้า/ชม.</th><th>ผลิตจริง/ชม.</th><th>%Perf</th><th>Downtime</th><th>OEE</th></tr></thead>
+          <tbody>
+            <tr><td><b>CNC-001</b></td><td>Machining</td><td><span class="pill pill-green">Running</span></td><td class="mono">50</td><td class="mono">44</td><td class="mono" style="color:var(--success)">88%</td><td class="mono">0</td><td class="mono" style="color:var(--success)">85%</td></tr>
+            <tr><td><b>LASER-001</b></td><td>Cutting</td><td><span class="pill pill-green">Running</span></td><td class="mono">30</td><td class="mono">27</td><td class="mono" style="color:var(--success)">90%</td><td class="mono">0</td><td class="mono" style="color:var(--success)">88%</td></tr>
+            <tr><td><b>BEND-001</b></td><td>Forming</td><td><span class="pill pill-green">Running</span></td><td class="mono">40</td><td class="mono">38</td><td class="mono" style="color:var(--success)">95%</td><td class="mono">0</td><td class="mono" style="color:var(--success)">91%</td></tr>
+            <tr><td><b>WELD-001</b></td><td>Welding</td><td><span class="pill pill-red">Breakdown</span></td><td class="mono">25</td><td class="mono">0</td><td class="mono" style="color:var(--danger)">0%</td><td class="mono" style="color:var(--danger)">2.5 ชม.</td><td class="mono" style="color:var(--danger)">0%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== EMPLOYEE STATUS ====== -->
+  <div class="page-section" id="page-employee-status">
+    <div class="section-header">
+      <div class="section-title">👷 สถานะพนักงาน Real-time</div>
+      <button class="btn btn-primary" onclick="openModal('modal-hr-input')">+ บันทึกการมา/ขาด/ลา</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-label">มาทำงาน</div><div class="kpi-value" style="color:var(--success)">42</div><div class="kpi-sub">จาก 47 คน</div></div>
+      <div class="kpi-card red"><div class="kpi-label">ขาด</div><div class="kpi-value" style="color:var(--danger)">3</div><div class="kpi-sub">ไม่มีใบลา</div></div>
+      <div class="kpi-card yellow"><div class="kpi-label">ลา</div><div class="kpi-value" style="color:var(--warning)">2</div><div class="kpi-sub">มีใบลา</div></div>
+      <div class="kpi-card orange"><div class="kpi-label">มาสาย</div><div class="kpi-value" style="color:var(--accent2)">5</div><div class="kpi-sub">เกิน 15 นาที</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">รายชื่อพนักงานวันนี้</span></div>
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>ชื่อ</th><th>แผนก</th><th>เวลาเข้า</th><th>สถานะวันนี้</th><th>ขาดสะสม</th><th>ลาสะสม</th><th>สายสะสม</th></tr></thead>
+          <tbody>
+            <tr><td>สมชาย ใจดี</td><td>CNC</td><td class="mono" style="color:var(--warning)">08:22</td><td><span class="pill pill-yellow">มาสาย</span></td><td class="mono" style="color:var(--danger)">2</td><td class="mono">1</td><td class="mono" style="color:var(--warning)">5</td></tr>
+            <tr><td>วิชัย สมใจ</td><td>Welding</td><td class="mono" style="color:var(--success)">07:58</td><td><span class="pill pill-green">ปกติ</span></td><td class="mono">0</td><td class="mono">3</td><td class="mono">1</td></tr>
+            <tr><td>ประเสริฐ มีสุข</td><td>Laser</td><td class="mono" style="color:var(--muted)">—</td><td><span class="pill pill-red">ขาด</span></td><td class="mono" style="color:var(--danger)">4</td><td class="mono">0</td><td class="mono" style="color:var(--danger)">8</td></tr>
+            <tr><td>สุดา รักงาน</td><td>QC</td><td class="mono" style="color:var(--success)">08:00</td><td><span class="pill pill-green">ปกติ</span></td><td class="mono">0</td><td class="mono">3</td><td class="mono">2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SUPPLIER ====== -->
+  <div class="page-section" id="page-supplier-status">
+    <div class="section-header">
+      <div class="section-title">🚛 ซัพพลายเออร์ & PO Status</div>
+      <button class="btn btn-primary" onclick="openModal('modal-po')">+ สร้าง PO</button>
+    </div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>PO No.</th><th>ซัพพลายเออร์</th><th>วัตถุดิบ</th><th>จำนวน</th><th>มูลค่า</th><th>กำหนดส่ง</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">PO-240601</td><td>บ.สยามเหล็กกล้า</td><td>เหล็กแผ่น SS400</td><td class="mono">200 kg</td><td class="mono">฿7,600</td><td class="mono">09/06</td><td><span class="pill pill-green">ส่งแล้ว</span></td></tr>
+            <tr><td class="mono">PO-240602</td><td>บ.อลูมิเนียมไทย</td><td>อลูมิเนียม 6063</td><td class="mono">100 kg</td><td class="mono">฿9,500</td><td class="mono">10/06</td><td><span class="pill pill-blue">อยู่ระหว่างส่ง</span></td></tr>
+            <tr><td class="mono">PO-240603</td><td>บ.เชื่อมทอง</td><td>ลวดเชื่อม MIG</td><td class="mono">20 ม้วน</td><td class="mono">฿17,000</td><td class="mono">11/06</td><td><span class="pill pill-yellow">รอยืนยัน</span></td></tr>
+            <tr><td class="mono">PO-240604</td><td>บ.เคมีภัณฑ์</td><td>น้ำมัน CNC</td><td class="mono">50 L</td><td class="mono">฿11,000</td><td class="mono" style="color:var(--danger)">07/06</td><td><span class="pill pill-red">เกินกำหนด</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== STOCK ====== -->
+  <div class="page-section" id="page-stock">
+    <div class="section-header">
+      <div class="section-title">📦 Raw Material Stock</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="openModal('modal-receive')">+ รับของ</button>
+        <button class="btn btn-primary" onclick="openModal('modal-issue')">- เบิกของ</button>
+      </div>
+    </div>
+    <div class="alert-box alert-danger">⚠ RM-ST-001 เหล็กแผ่น SS400 2mm เหลือ 45kg — ต่ำกว่า Min Stock! ต้องสั่งซื้อด่วน</div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>Item Code</th><th>ชื่อวัตถุดิบ</th><th>คงเหลือ</th><th>หน่วย</th><th>Min Stock</th><th>ราคา/หน่วย</th><th>มูลค่า</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">RM-ST-001</td><td>เหล็กแผ่น SS400 2mm</td><td class="mono" style="color:var(--danger);font-weight:600">45</td><td>kg</td><td class="mono">100</td><td class="mono">฿38</td><td class="mono">฿1,710</td><td><span class="pill pill-red">วิกฤต</span></td></tr>
+            <tr><td class="mono">RM-ST-002</td><td>เหล็กแผ่น SS400 3mm</td><td class="mono">320</td><td>kg</td><td class="mono">100</td><td class="mono">฿42</td><td class="mono">฿13,440</td><td><span class="pill pill-green">ปกติ</span></td></tr>
+            <tr><td class="mono">RM-AL-003</td><td>อลูมิเนียมโปรไฟล์</td><td class="mono" style="color:var(--warning);font-weight:600">82</td><td>kg</td><td class="mono">150</td><td class="mono">฿95</td><td class="mono">฿7,790</td><td><span class="pill pill-yellow">ต่ำ</span></td></tr>
+            <tr><td class="mono">RM-WR-007</td><td>ลวดเชื่อม MIG 0.8mm</td><td class="mono" style="color:var(--warning);font-weight:600">3</td><td>ม้วน</td><td class="mono">10</td><td class="mono">฿850</td><td class="mono">฿2,550</td><td><span class="pill pill-yellow">ต่ำ</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== RECEIVE ====== -->
+  <div class="page-section" id="page-receive">
+    <div class="section-header"><div class="section-title">🚚 รับ-เบิกวัตถุดิบ</div></div>
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>วันที่</th><th>ประเภท</th><th>Item Code</th><th>ชื่อวัตถุดิบ</th><th>จำนวน</th><th>WO/PO Ref</th><th>ผู้ดำเนินการ</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">09/06 08:30</td><td><span class="pill pill-red">เบิก</span></td><td class="mono">RM-ST-001</td><td>เหล็กแผ่น SS400 2mm</td><td class="mono" style="color:var(--danger)">-15 kg</td><td class="mono">WO-2606-002</td><td>สมชาย</td></tr>
+            <tr><td class="mono">09/06 07:00</td><td><span class="pill pill-green">รับ</span></td><td class="mono">RM-ST-002</td><td>เหล็กแผ่น SS400 3mm</td><td class="mono" style="color:var(--success)">+200 kg</td><td class="mono">PO-240601</td><td>วิชัย</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== COST ====== -->
+  <div class="page-section" id="page-cost">
+    <div class="section-header">
+      <div class="section-title">💰 ต้นทุน — Estimate vs Actual</div>
+      <select class="form-control" style="width:180px"><option>มิถุนายน 2026</option><option>พฤษภาคม 2026</option></select>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card blue"><div class="kpi-label">วัสดุ Est</div><div class="kpi-value" style="color:var(--accent);font-size:20px">฿110K</div><div class="kpi-sub">Actual: <span style="color:var(--danger)">฿124K (+13%)</span></div></div>
+      <div class="kpi-card orange"><div class="kpi-label">ค่าแรง Est</div><div class="kpi-value" style="color:var(--accent2);font-size:20px">฿90K</div><div class="kpi-sub">Actual: <span style="color:var(--success)">฿86K (-4%)</span></div></div>
+      <div class="kpi-card green"><div class="kpi-label">เครื่องจักร Est</div><div class="kpi-value" style="color:var(--success);font-size:20px">฿38K</div><div class="kpi-sub">Actual: <span style="color:var(--warning)">฿47K (+24%)</span></div></div>
+      <div class="kpi-card yellow"><div class="kpi-label">รวมทั้งหมด</div><div class="kpi-value" style="color:var(--warning);font-size:20px">฿258K</div><div class="kpi-sub">Est ฿238K | <span style="color:var(--danger)">+8.5%</span></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">ต้นทุนแยก WO — Estimate vs Actual vs Margin</span></div>
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>WO No.</th><th>ชิ้นงาน</th><th>จำนวน</th><th>Est Mat</th><th>Act Mat</th><th>Est Labor</th><th>Act Labor</th><th>Est Machine</th><th>Act Machine</th><th>Margin</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">WO-001</td><td>Bracket A01</td><td class="mono">50</td><td class="mono">฿7,100</td><td class="mono" style="color:var(--danger)">฿7,100</td><td class="mono">฿4,800</td><td class="mono" style="color:var(--success)">฿4,800</td><td class="mono">฿1,100</td><td class="mono" style="color:var(--danger)">฿2,350</td><td class="mono" style="color:var(--success)">32%</td></tr>
+            <tr><td class="mono">WO-002</td><td>Frame XL-200</td><td class="mono">30</td><td class="mono">฿20,400</td><td class="mono" style="color:var(--danger)">฿21,600</td><td class="mono">฿10,200</td><td class="mono">฿10,200</td><td class="mono">฿6,600</td><td class="mono" style="color:var(--danger)">฿5,400</td><td class="mono" style="color:var(--success)">31%</td></tr>
+            <tr><td class="mono">WO-005</td><td>Cover C-03</td><td class="mono">15</td><td class="mono">฿4,350</td><td class="mono" style="color:var(--danger)">฿5,100</td><td class="mono">฿2,700</td><td class="mono" style="color:var(--danger)">฿2,970</td><td class="mono">฿660</td><td class="mono" style="color:var(--danger)">฿300</td><td class="mono" style="color:var(--danger)">-7%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== HR ====== -->
+  <div class="page-section" id="page-hr">
+    <div class="section-header">
+      <div class="section-title">👥 HR: ขาด / ลา / มาสาย</div>
+      <button class="btn btn-primary" onclick="openModal('modal-hr-input')">+ บันทึกการลา</button>
+    </div>
+    <div class="kpi-grid-3">
+      <div class="kpi-card red"><div class="kpi-label">ขาด (เดือนนี้)</div><div class="kpi-value" style="color:var(--danger)">8</div><div class="kpi-sub">ครั้ง / 3 คน</div></div>
+      <div class="kpi-card yellow"><div class="kpi-label">ลา (เดือนนี้)</div><div class="kpi-value" style="color:var(--warning)">12</div><div class="kpi-sub">ครั้ง (ป่วย 8 / กิจ 4)</div></div>
+      <div class="kpi-card orange"><div class="kpi-label">มาสาย (เดือนนี้)</div><div class="kpi-value" style="color:var(--accent2)">23</div><div class="kpi-sub">ครั้ง / 5 คน</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">รายคน — มิถุนายน 2026</span></div>
+      <div class="card-body" style="padding:0">
+        <table>
+          <thead><tr><th>ชื่อ</th><th>แผนก</th><th>ขาด</th><th>ลาป่วย</th><th>ลากิจ</th><th>มาสาย</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>
+            <tr><td>สมชาย ใจดี</td><td>CNC</td><td class="mono" style="color:var(--danger)">2</td><td class="mono">1</td><td class="mono">0</td><td class="mono" style="color:var(--warning)">5</td><td><span class="pill pill-yellow">ระวัง</span></td><td style="font-size:12px;color:var(--muted)">คุยแล้ว</td></tr>
+            <tr><td>วิชัย สมใจ</td><td>Welding</td><td class="mono">0</td><td class="mono">3</td><td class="mono">1</td><td class="mono">1</td><td><span class="pill pill-green">ปกติ</span></td><td style="font-size:12px;color:var(--muted)">ใบแพทย์ครบ</td></tr>
+            <tr><td>ประเสริฐ มีสุข</td><td>Laser</td><td class="mono" style="color:var(--danger)">4</td><td class="mono">0</td><td class="mono">0</td><td class="mono" style="color:var(--danger)">8</td><td><span class="pill pill-red">วิกฤต</span></td><td style="font-size:12px;color:var(--danger)">⚠ ต้องดำเนินการ</td></tr>
+            <tr><td>สุดา รักงาน</td><td>QC</td><td class="mono">0</td><td class="mono">1</td><td class="mono">2</td><td class="mono">2</td><td><span class="pill pill-green">ปกติ</span></td><td style="font-size:12px;color:var(--muted)">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ====== MODALS ====== -->
+<div class="modal-overlay" id="modal-wo">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">สร้าง Work Order ใหม่</span><button class="btn-close" onclick="closeModal('modal-wo')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">WO Number</label><input class="form-control mono" value="WO-2606-006" readonly style="color:var(--muted)"></div>
+        <div class="form-group"><label class="form-label">วันที่</label><input class="form-control" type="date" value="2026-06-09"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Item Code *</label><select class="form-control"><option>เลือก...</option><option>FG-BR-A01</option><option>FG-FR-X200</option></select></div>
+        <div class="form-group"><label class="form-label">ลูกค้า *</label><input class="form-control" placeholder="ชื่อลูกค้า"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">จำนวน *</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Est Cost/ชิ้น</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">กำหนดส่ง</label><input class="form-control" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-wo')">ยกเลิก</button><button class="btn btn-primary">✓ สร้าง WO</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-daily-input">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">บันทึกผลผลิตรายวัน</span><button class="btn-close" onclick="closeModal('modal-daily-input')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Work Order *</label><select class="form-control"><option>เลือก WO...</option><option>WO-2606-002</option><option>WO-2606-003</option></select></div>
+        <div class="form-group"><label class="form-label">วันที่ผลิต</label><input class="form-control" type="date" value="2026-06-09"></div>
+      </div>
+      <div class="form-row-4">
+        <div class="form-group"><label class="form-label">เป้าวันนี้</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">ผลิตได้</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">NG/Reject</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Actual Cost รวม</label><input class="form-control" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Act. วัสดุ (฿)</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Act. ค่าแรง (฿)</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Act. เครื่องจักร (฿)</label><input class="form-control" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">หมายเหตุ</label><textarea class="form-control" rows="2" placeholder="ปัญหา / เหตุที่ผลิตไม่ถึงเป้า..."></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-daily-input')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก → Google Sheet</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-hr-input">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">บันทึกการมา / ขาด / ลา / สาย</span><button class="btn-close" onclick="closeModal('modal-hr-input')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">ชื่อพนักงาน *</label><select class="form-control"><option>เลือกพนักงาน...</option><option>สมชาย ใจดี</option><option>วิชัย สมใจ</option><option>ประเสริฐ มีสุข</option></select></div>
+        <div class="form-group"><label class="form-label">วันที่</label><input class="form-control" type="date" value="2026-06-09"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">สถานะ *</label><select class="form-control"><option>มาปกติ</option><option>ขาด</option><option>ลาป่วย</option><option>ลากิจ</option><option>มาสาย</option></select></div>
+        <div class="form-group"><label class="form-label">เวลาเข้างาน</label><input class="form-control" type="time" value="08:00"></div>
+      </div>
+      <div class="form-group"><label class="form-label">หมายเหตุ</label><input class="form-control" placeholder="เหตุผล / มีใบแพทย์ / ฯลฯ"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-hr-input')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก → Google Sheet</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-machine-log">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">บันทึก Breakdown / PM</span><button class="btn-close" onclick="closeModal('modal-machine-log')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">เครื่องจักร *</label><select class="form-control"><option>CNC-001</option><option>LASER-001</option><option>BEND-001</option><option>WELD-001</option></select></div>
+        <div class="form-group"><label class="form-label">ประเภท</label><select class="form-control"><option>Breakdown</option><option>Scheduled PM</option><option>Setup</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">เวลาเริ่มหยุด</label><input class="form-control" type="time"></div>
+        <div class="form-group"><label class="form-label">เวลาแก้ไขเสร็จ</label><input class="form-control" type="time"></div>
+      </div>
+      <div class="form-group"><label class="form-label">สาเหตุ / การแก้ไข</label><textarea class="form-control" rows="2" placeholder="อธิบายสาเหตุและวิธีแก้ไข..."></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-machine-log')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-bom-detail">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">BOM: FG-BR-A01 — Bracket AMW-A01</span><button class="btn-close" onclick="closeModal('modal-bom-detail')">✕</button></div>
+    <div class="modal-body">
+      <table>
+        <thead><tr><th>Item Code</th><th>วัตถุดิบ</th><th>ปริมาณ/ชิ้น</th><th>หน่วย</th><th>Est ราคา</th><th>Est ต้นทุน</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">RM-ST-001</td><td>เหล็กแผ่น SS400 2mm</td><td class="mono">2.5</td><td>kg</td><td class="mono">฿38</td><td class="mono" style="color:var(--accent)">฿95</td></tr>
+          <tr><td class="mono">RM-WR-007</td><td>ลวดเชื่อม MIG</td><td class="mono">0.05</td><td>ม้วน</td><td class="mono">฿850</td><td class="mono" style="color:var(--accent)">฿42.50</td></tr>
+        </tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="cost-row"><span>วัตถุดิบรวม</span><span class="mono">฿137.50</span></div>
+      <div class="cost-row"><span>ค่าแรง (18 นาที)</span><span class="mono">฿96</span></div>
+      <div class="cost-row"><span>ค่าเครื่องจักร</span><span class="mono">฿26.50</span></div>
+      <div class="cost-total"><span>Est ต้นทุนรวม/ชิ้น</span><span class="mono">฿260</span></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-bom-detail')">ปิด</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-bom">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">เพิ่ม Item Code ใหม่</span><button class="btn-close" onclick="closeModal('modal-bom')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Item Code *</label><input class="form-control mono" placeholder="FG-XX-000"></div>
+        <div class="form-group"><label class="form-label">ประเภท</label><select class="form-control"><option>Finished Goods</option><option>Semi-Finished</option><option>Raw Material</option></select></div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px"><label class="form-label">ชื่อชิ้นงาน *</label><input class="form-control" placeholder="ชื่อสินค้า"></div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">หน่วย</label><select class="form-control"><option>ชิ้น</option><option>kg</option><option>เมตร</option></select></div>
+        <div class="form-group"><label class="form-label">Est เวลาผลิต (นาที)</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">ราคาขาย/หน่วย</label><input class="form-control" type="number" placeholder="0"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-bom')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-receive">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">รับวัตถุดิบเข้า</span><button class="btn-close" onclick="closeModal('modal-receive')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">PO Reference</label><input class="form-control mono" placeholder="PO-XXXXXX"></div>
+        <div class="form-group"><label class="form-label">วันที่รับ</label><input class="form-control" type="date" value="2026-06-09"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Item Code *</label><select class="form-control"><option>เลือก...</option><option>RM-ST-001</option><option>RM-AL-003</option></select></div>
+        <div class="form-group"><label class="form-label">จำนวน *</label><input class="form-control" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">ผู้รับ</label><input class="form-control" placeholder="ชื่อพนักงาน"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-receive')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก → Google Sheet</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-issue">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">เบิกวัตถุดิบออก</span><button class="btn-close" onclick="closeModal('modal-issue')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Work Order *</label><select class="form-control"><option>เลือก WO...</option><option>WO-2606-002</option><option>WO-2606-003</option></select></div>
+        <div class="form-group"><label class="form-label">วันที่เบิก</label><input class="form-control" type="date" value="2026-06-09"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Item Code *</label><select class="form-control"><option>เลือก...</option><option>RM-ST-001 (45 kg)</option><option>RM-ST-002 (320 kg)</option></select></div>
+        <div class="form-group"><label class="form-label">จำนวนที่เบิก *</label><input class="form-control" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">ผู้เบิก</label><input class="form-control" placeholder="ชื่อพนักงาน"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-issue')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึก → Google Sheet</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-po">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">สร้าง PO ใหม่</span><button class="btn-close" onclick="closeModal('modal-po')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">ซัพพลายเออร์ *</label><input class="form-control" placeholder="ชื่อบริษัท"></div>
+        <div class="form-group"><label class="form-label">Item Code *</label><select class="form-control"><option>เลือก...</option><option>RM-ST-001</option><option>RM-AL-003</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">จำนวน *</label><input class="form-control" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">กำหนดส่ง</label><input class="form-control" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-po')">ยกเลิก</button><button class="btn btn-primary">✓ สร้าง PO</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-set-target">
+  <div class="modal">
+    <div class="modal-header"><span style="font-weight:600">ตั้งเป้าการผลิต</span><button class="btn-close" onclick="closeModal('modal-set-target')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">เดือน/ปี</label><input class="form-control" type="month" value="2026-06"></div>
+        <div class="form-group"><label class="form-label">เป้าเดือน (ชิ้น)</label><input class="form-control" type="number" placeholder="6200"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">เป้าวัน (ชิ้น)</label><input class="form-control" type="number" placeholder="300"></div>
+        <div class="form-group"><label class="form-label">เป้า OEE (%)</label><input class="form-control" type="number" placeholder="85"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Est Cost วัสดุ (฿)</label><input class="form-control" type="number" placeholder="110000"></div>
+        <div class="form-group"><label class="form-label">Est Cost แรงงาน (฿)</label><input class="form-control" type="number" placeholder="90000"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-set-target')">ยกเลิก</button><button class="btn btn-primary">✓ บันทึกเป้า → Google Sheet</button></div>
+  </div>
+</div>
+
+<script>
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('th-TH');
+}
+setInterval(updateClock,1000); updateClock();
+
+// Live badge blink
+setInterval(()=>{
+  const b=document.getElementById('live-badge');
+  b.textContent = b.textContent.includes('🔴') ? '⚪ LIVE' : '🔴 LIVE';
+},1000);
+
+const pageMap={
+  'dashboard':{title:'Main Dashboard',path:'AMW-MES / Overview'},
+  'production-target':{title:'เป้าการผลิต',path:'AMW-MES / Production / Target'},
+  'workorder':{title:'Work Order',path:'AMW-MES / Production / WO'},
+  'bom':{title:'Item Code & BOM',path:'AMW-MES / Production / BOM'},
+  'daily-report':{title:'รายงานผลผลิตรายวัน',path:'AMW-MES / Production / Daily'},
+  'machine-status':{title:'สถานะเครื่องจักร Real-time',path:'AMW-MES / Real-time / Machine'},
+  'employee-status':{title:'สถานะพนักงาน Real-time',path:'AMW-MES / Real-time / Employee'},
+  'supplier-status':{title:'ซัพพลายเออร์ & PO',path:'AMW-MES / Real-time / Supplier'},
+  'stock':{title:'Raw Material Stock',path:'AMW-MES / Materials / Stock'},
+  'receive':{title:'รับ-เบิกวัตถุดิบ',path:'AMW-MES / Materials / Movement'},
+  'cost':{title:'ต้นทุน Estimate vs Actual',path:'AMW-MES / Finance / Cost'},
+  'hr':{title:'HR: ขาด / ลา / มาสาย',path:'AMW-MES / HR'},
+};
+
+function showPage(id,el){
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  const m=pageMap[id];
+  if(m){
+    document.getElementById('topbar-title').textContent=m.title;
+    document.getElementById('topbar-path').textContent=m.path;
+  }
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+</script>
+</body>
+</html>
