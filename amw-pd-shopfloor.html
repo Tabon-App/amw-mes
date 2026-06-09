@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AMW-PD | Shopfloor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2230; --border:#2a3441;
+  --accent:#00b4d8; --accent2:#f97316; --success:#22c55e; --warning:#eab308;
+  --danger:#ef4444; --text:#e6edf3; --muted:#7d8590;
+  --font:'IBM Plex Sans Thai',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;overflow:hidden;}
+
+/* ===== SCREENS ===== */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);overflow-y:auto;}
+.screen.active{display:flex;}
+
+/* ===== TOPBAR ===== */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:700;font-family:var(--mono);color:var(--accent);}
+.topbar-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+.btn-back{background:none;border:1px solid var(--border);color:var(--muted);padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;}
+
+/* ===== SCAN SCREEN ===== */
+.scan-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:20px;}
+.scan-logo{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent);letter-spacing:3px;}
+.scan-sub{font-size:13px;color:var(--muted);text-align:center;}
+.qr-box{width:200px;height:200px;border:3px solid var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;background:rgba(0,180,216,0.04);}
+.qr-corner{position:absolute;width:24px;height:24px;border-color:var(--accent);border-style:solid;}
+.qr-corner.tl{top:-3px;left:-3px;border-width:4px 0 0 4px;border-radius:4px 0 0 0;}
+.qr-corner.tr{top:-3px;right:-3px;border-width:4px 4px 0 0;border-radius:0 4px 0 0;}
+.qr-corner.bl{bottom:-3px;left:-3px;border-width:0 0 4px 4px;border-radius:0 0 0 4px;}
+.qr-corner.br{bottom:-3px;right:-3px;border-width:0 4px 4px 0;border-radius:0 0 4px 0;}
+.qr-scan-line{position:absolute;width:80%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 2s ease-in-out infinite;}
+@keyframes scan{0%{top:10%;}100%{top:90%;}}
+.qr-icon{font-size:60px;opacity:0.3;}
+.btn-qr{background:var(--accent);color:#000;border:none;padding:14px 28px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;max-width:280px;}
+.btn-manual{background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:12px 28px;border-radius:12px;font-size:14px;cursor:pointer;font-family:var(--font);width:100%;max-width:280px;}
+
+/* ===== LOGIN SCREEN ===== */
+.login-wrap{flex:1;padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px;width:100%;}
+.field-group{display:flex;flex-direction:column;gap:6px;}
+.field-label{font-size:12px;color:var(--muted);}
+.field-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:10px;font-size:15px;font-family:var(--font);outline:none;width:100%;}
+.field-input:focus{border-color:var(--accent);}
+select.field-input option{background:var(--surface2);}
+.btn-start{background:var(--success);color:#000;border:none;padding:14px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;}
+.job-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;}
+.job-card-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.job-card-value{font-size:20px;font-weight:700;font-family:var(--mono);color:var(--accent);}
+.job-card-sub{font-size:13px;color:var(--muted);}
+.badge-sm{font-size:11px;padding:3px 8px;border-radius:6px;font-weight:600;display:inline-block;}
+.badge-blue{background:rgba(0,180,216,.15);color:var(--accent);}
+.badge-green{background:rgba(34,197,94,.15);color:var(--success);}
+.badge-orange{background:rgba(249,115,22,.15);color:var(--accent2);}
+.divider-line{height:1px;background:var(--border);margin:4px 0;}
+
+/* ===== WORKING SCREEN ===== */
+.working-wrap{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:480px;margin:0 auto;width:100%;}
+
+/* Timer */
+.timer-card{background:var(--surface);border:2px solid var(--success);border-radius:16px;padding:20px;text-align:center;position:relative;overflow:hidden;}
+.timer-card.paused{border-color:var(--warning);}
+.timer-card.stopped{border-color:var(--border);}
+.timer-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(34,197,94,0.08),transparent 70%);}
+.timer-glow.paused{background:radial-gradient(ellipse at 50% 0%,rgba(234,179,8,0.08),transparent 70%);}
+.timer-status{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--success);margin-bottom:4px;}
+.timer-status.paused{color:var(--warning);}
+.timer-status.stopped{color:var(--muted);}
+.timer-display{font-family:var(--mono);font-size:48px;font-weight:700;letter-spacing:4px;position:relative;z-index:1;}
+.timer-display.running{color:var(--text);}
+.timer-display.paused{color:var(--warning);}
+.timer-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+
+/* Qty counter */
+.qty-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;}
+.qty-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.qty-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qty-box{background:var(--surface2);border-radius:10px;padding:12px;text-align:center;}
+.qty-box-label{font-size:11px;color:var(--muted);}
+.qty-box-val{font-size:32px;font-weight:700;font-family:var(--mono);margin:4px 0;}
+.qty-box-val.good{color:var(--success);}
+.qty-box-val.bad{color:var(--danger);}
+.qty-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;}
+.btn-qty{border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);}
+.btn-plus{background:rgba(34,197,94,.15);color:var(--success);}
+.btn-minus{background:rgba(234,179,8,.15);color:var(--warning);}
+.btn-ng{background:rgba(239,68,68,.15);color:var(--danger);}
+
+/* Pause menu */
+.pause-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:50;display:none;align-items:flex-end;justify-content:center;}
+.pause-overlay.open{display:flex;}
+.pause-sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px;border-top:1px solid var(--border);}
+.pause-title{font-size:16px;font-weight:700;margin-bottom:4px;}
+.pause-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+.pause-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.btn-pause-reason{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:12px;border-radius:10px;font-size:13px;cursor:pointer;font-family:var(--font);text-align:center;}
+.btn-pause-reason:active{background:rgba(234,179,8,.15);border-color:var(--warning);}
+.btn-resume{background:var(--success);color:#000;border:none;padding:14px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;margin-top:10px;}
+.btn-end-job{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3);padding:12px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);width:100%;margin-top:6px;}
+
+/* Action buttons */
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-action{border:none;border-radius:12px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-pause-main{background:var(--warning);color:#000;}
+.btn-pause-main:active{opacity:.8;}
+.btn-complete{background:var(--success);color:#000;}
+.btn-complete:active{opacity:.8;}
+.btn-full{grid-column:1/-1;}
+
+/* Info card */
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.info-item{background:var(--surface2);border-radius:8px;padding:10px;}
+.info-item-label{font-size:10px;color:var(--muted);}
+.info-item-val{font-size:14px;font-weight:600;font-family:var(--mono);margin-top:2px;}
+
+/* Log card */
+.log-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.log-header{padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:13px;font-weight:600;}
+.log-list{max-height:160px;overflow-y:auto;}
+.log-item{padding:8px 14px;border-bottom:1px solid rgba(42,52,65,.4);display:flex;align-items:center;gap:10px;font-size:12px;}
+.log-item:last-child{border-bottom:none;}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.log-time{font-family:var(--mono);color:var(--muted);font-size:11px;width:50px;}
+.log-text{flex:1;}
+.log-dur{font-family:var(--mono);font-size:11px;color:var(--muted);}
+
+/* Progress bar */
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:4px;transition:width .3s;}
+
+/* ===== COMPLETE SCREEN ===== */
+.complete-wrap{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:480px;margin:0 auto;width:100%;justify-content:center;align-items:center;text-align:center;}
+.complete-icon{font-size:72px;margin-bottom:8px;}
+.complete-title{font-size:24px;font-weight:700;color:var(--success);}
+.complete-sub{font-size:14px;color:var(--muted);}
+.summary-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;width:100%;text-align:left;}
+.summary-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(42,52,65,.4);font-size:14px;}
+.summary-row:last-child{border-bottom:none;}
+.summary-total{display:flex;justify-content:space-between;padding-top:10px;font-weight:700;font-size:16px;color:var(--accent);}
+.btn-new-job{background:var(--accent);color:#000;border:none;padding:14px 28px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;}
+
+/* ===== LIVE MONITOR ===== */
+.monitor-wrap{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;}
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,.15);color:var(--danger);padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;}
+.live-dot{width:7px;height:7px;background:var(--danger);border-radius:50%;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.station-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.station-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative;overflow:hidden;}
+.station-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.station-card.running::before{background:var(--success);}
+.station-card.paused::before{background:var(--warning);}
+.station-card.idle::before{background:var(--muted);}
+.station-card.breakdown::before{background:var(--danger);}
+.station-name{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.station-worker{font-size:13px;font-weight:600;margin:2px 0;}
+.station-job{font-size:11px;color:var(--muted);}
+.station-status{font-size:11px;font-weight:700;margin-top:6px;}
+.station-status.running{color:var(--success);}
+.station-status.paused{color:var(--warning);}
+.station-status.idle{color:var(--muted);}
+.station-status.breakdown{color:var(--danger);}
+.station-qty{font-family:var(--mono);font-size:20px;font-weight:700;}
+.station-timer{font-family:var(--mono);font-size:12px;color:var(--muted);}
+
+/* ===== NAV BAR ===== */
+.navbar{background:var(--surface);border-top:1px solid var(--border);padding:8px 0 safe-bottom;display:flex;flex-shrink:0;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;cursor:pointer;color:var(--muted);background:none;border:none;font-family:var(--font);}
+.nav-btn.active{color:var(--accent);}
+.nav-btn-icon{font-size:20px;}
+.nav-btn-label{font-size:10px;}
+/* ===== ITEM ROW ===== */
+.item-row{display:grid;grid-template-columns:28px 1fr 1fr 70px 36px;gap:0;align-items:center;border-bottom:1px solid rgba(42,52,65,.4);padding:4px 10px;}
+.item-row:last-child{border-bottom:none;}
+.item-row:hover{background:rgba(255,255,255,.02);}
+.item-row-num{font-size:11px;color:var(--muted);font-family:var(--mono);text-align:center;}
+.item-inp{background:transparent;border:none;color:var(--text);padding:7px 6px;font-size:13px;font-family:var(--font);outline:none;width:100%;}
+.item-inp:focus{background:rgba(0,180,216,.05);border-radius:4px;}
+.item-inp::placeholder{color:var(--muted);}
+.item-qty{background:transparent;border:none;color:var(--text);padding:7px 4px;font-size:13px;font-family:var(--mono);outline:none;width:100%;text-align:center;}
+.item-qty:focus{background:rgba(0,180,216,.05);border-radius:4px;}
+.btn-del-row{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;border-radius:4px;line-height:1;}
+.btn-del-row:hover{color:var(--danger);background:rgba(239,68,68,.1);}
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN 1: SCAN QR ===== -->
+<div class="screen active" id="screen-scan">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">AMW-PD</div>
+      <div class="topbar-sub">Production Shopfloor v2</div>
+    </div>
+    <span class="badge-sm badge-blue" id="shift-badge">Shift: DAY</span>
+  </div>
+  <div class="scan-hero">
+    <div class="scan-logo">AMW-PD</div>
+    <div class="scan-sub">แสกน QR เพื่อเริ่มงาน<br>หรือกรอก WO/Item No. ด้วยตนเอง</div>
+    <div class="qr-box">
+      <div class="qr-corner tl"></div>
+      <div class="qr-corner tr"></div>
+      <div class="qr-corner bl"></div>
+      <div class="qr-corner br"></div>
+      <div class="qr-scan-line"></div>
+      <div class="qr-icon">📷</div>
+    </div>
+    <button class="btn-qr" onclick="simulateQR()">📷 แสกน QR CODE</button>
+    <button class="btn-manual" onclick="goManual()">⌨️ กรอกด้วยตนเอง</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 2: LOGIN / JOB CONFIRM ===== -->
+<div class="screen" id="screen-login">
+  <div class="topbar">
+    <button class="btn-back" onclick="showScreen('screen-scan')">← กลับ</button>
+    <div style="text-align:right">
+      <div class="topbar-title">PD START</div>
+      <div class="topbar-sub">ยืนยันข้อมูลก่อนเริ่มงาน</div>
+    </div>
+  </div>
+  <div class="login-wrap">
+
+    <!-- Job info (from QR) -->
+    <div class="job-card">
+      <div class="job-card-label">Work Order</div>
+      <div class="job-card-value" id="disp-wo">WO-2606-002</div>
+      <div class="divider-line"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge-sm badge-blue" id="disp-item">FG-FR-X200</span>
+        <span class="badge-sm badge-orange" id="disp-name">Frame XL-200</span>
+      </div>
+      <div class="job-card-sub" id="disp-target">เป้า: 30 ชิ้น | เสร็จแล้ว: 21 ชิ้น | เหลือ: 9 ชิ้น</div>
+      <div style="margin-top:6px">
+        <div class="progress-bar">
+          <div class="progress-fill" id="disp-progress" style="width:70%;background:var(--accent)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- เลือกเครื่องจักร -->
+    <div class="field-group">
+      <label class="field-label">เครื่องจักร / สถานี *</label>
+      <select class="field-input" id="sel-machine">
+        <option value="">เลือกเครื่องจักร...</option>
+        <option value="CNC-001">CNC-001 — Machining</option>
+        <option value="LASER-001">LASER-001 — Cutting</option>
+        <option value="BEND-001">BEND-001 — Forming</option>
+        <option value="WELD-001">WELD-001 — Welding</option>
+      </select>
+    </div>
+
+    <!-- ชื่อพนักงาน -->
+    <div class="field-group">
+      <label class="field-label">ชื่อพนักงาน *</label>
+      <select class="field-input" id="sel-worker">
+        <option value="">เลือกชื่อ...</option>
+        <option value="สมชาย ใจดี">สมชาย ใจดี — CNC</option>
+        <option value="วิชัย สมใจ">วิชัย สมใจ — Welding</option>
+        <option value="ประเสริฐ มีสุข">ประเสริฐ มีสุข — Laser</option>
+        <option value="สุดา รักงาน">สุดา รักงาน — QC</option>
+        <option value="อนันต์ ตั้งใจ">อนันต์ ตั้งใจ — Bending</option>
+      </select>
+    </div>
+
+    <!-- Item table — up to 20 แบบ -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+      <div style="padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:13px;font-weight:600;">รายการชิ้นงาน</div>
+          <div style="font-size:11px;color:var(--muted);">กรอกได้สูงสุด 20 แบบ — Item No. / Drawing No. / จำนวนที่ต้องการผลิต</div>
+        </div>
+        <span id="item-count-badge" style="font-family:var(--mono);font-size:11px;background:rgba(0,180,216,.15);color:var(--accent);padding:3px 8px;border-radius:6px;">1/20</span>
+      </div>
+
+      <!-- Header row -->
+      <div style="display:grid;grid-template-columns:28px 1fr 1fr 70px 36px;gap:0;padding:6px 10px;background:var(--surface2);border-bottom:1px solid var(--border);">
+        <div style="font-size:10px;color:var(--muted);text-align:center;">#</div>
+        <div style="font-size:10px;color:var(--muted);padding-left:4px;">Job No. / PJ No.</div>
+        <div style="font-size:10px;color:var(--muted);padding-left:4px;">Drawing No. / Item No.</div>
+        <div style="font-size:10px;color:var(--muted);text-align:center;">จำนวน</div>
+        <div></div>
+      </div>
+
+      <!-- Item rows -->
+      <div id="item-rows" style="max-height:340px;overflow-y:auto;"></div>
+
+      <!-- Add row button -->
+      <div style="padding:8px 10px;border-top:1px solid var(--border);">
+        <button onclick="addItemRow()" id="btn-add-row"
+          style="width:100%;background:rgba(0,180,216,.08);border:1px dashed var(--accent);color:var(--accent);padding:8px;border-radius:8px;font-size:13px;cursor:pointer;font-family:var(--font);">
+          + เพิ่มแบบ (เหลือ <span id="slots-left">19</span> แบบ)
+        </button>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startJob()">▶ เริ่มผลิต</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 3: WORKING ===== -->
+<div class="screen" id="screen-working">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="work-wo-title">WO-2606-002</div>
+      <div class="topbar-sub" id="work-machine-title">CNC-001 | สมชาย ใจดี</div>
+    </div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+  </div>
+
+  <div class="working-wrap">
+
+    <!-- Timer -->
+    <div class="timer-card" id="timer-card">
+      <div class="timer-glow" id="timer-glow"></div>
+      <div class="timer-status" id="timer-status">● กำลังผลิต</div>
+      <div class="timer-display running" id="timer-display">00:00:00</div>
+      <div class="timer-sub" id="timer-sub">เริ่ม: <span id="start-time-disp">--:--</span> | ชม.ทำงาน Est: <span id="est-time-disp">--</span></div>
+    </div>
+
+    <!-- Qty counter -->
+    <div class="qty-card">
+      <div class="qty-label">จำนวนผลิต</div>
+      <div class="qty-row">
+        <div class="qty-box">
+          <div class="qty-box-label">✅ ผ่าน (Good)</div>
+          <div class="qty-box-val good" id="qty-good">0</div>
+          <div style="font-size:11px;color:var(--muted)">เป้า: <span id="qty-target-disp">9</span></div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="qty-progress" style="width:0%;background:var(--success)"></div>
+          </div>
+        </div>
+        <div class="qty-box">
+          <div class="qty-box-label">❌ NG/Reject</div>
+          <div class="qty-box-val bad" id="qty-ng">0</div>
+          <div style="font-size:11px;color:var(--muted)">รวม: <span id="qty-total-disp">0</span> ชิ้น</div>
+        </div>
+      </div>
+      <div class="qty-controls">
+        <button class="btn-qty btn-plus" onclick="addQty('good')">+1 Good</button>
+        <button class="btn-qty btn-minus" onclick="undoQty()">↩ ย้อน</button>
+        <button class="btn-qty btn-ng" onclick="addQty('ng')">+1 NG</button>
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="info-card">
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-item-label">Job No.</div>
+          <div class="info-item-val" id="info-jobno">JOB-2606-42</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">Drawing No.</div>
+          <div class="info-item-val" id="info-drawing">DWG-FX200</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">Item Code</div>
+          <div class="info-item-val" id="info-item">FG-FR-X200</div>
+        </div>
+        <div class="info-item">
+          <div class="info-item-label">Pause รวม</div>
+          <div class="info-item-val" id="info-pause">00:00:00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-row">
+      <button class="btn-action btn-pause-main" onclick="openPause()">⏸ Pause</button>
+      <button class="btn-action btn-complete" onclick="completeJob()">✅ จบงาน</button>
+    </div>
+
+    <!-- Log -->
+    <div class="log-card">
+      <div class="log-header">📋 Log การทำงาน</div>
+      <div class="log-list" id="log-list">
+        <div class="log-item">
+          <div class="log-dot" style="background:var(--success)"></div>
+          <div class="log-time" id="log-start-time">--:--</div>
+          <div class="log-text">เริ่มผลิต</div>
+          <div class="log-dur"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <button class="nav-btn active" onclick="switchTab('working')">
+      <div class="nav-btn-icon">⚙️</div>
+      <div class="nav-btn-label">ทำงาน</div>
+    </button>
+    <button class="nav-btn" onclick="switchTab('monitor')">
+      <div class="nav-btn-icon">📡</div>
+      <div class="nav-btn-label">Live Monitor</div>
+    </button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 4: COMPLETE ===== -->
+<div class="screen" id="screen-complete">
+  <div class="topbar">
+    <div><div class="topbar-title">สรุปผลงาน</div></div>
+    <span class="badge-sm badge-green">✓ บันทึกแล้ว</span>
+  </div>
+  <div class="complete-wrap">
+    <div class="complete-icon">✅</div>
+    <div class="complete-title">จบงานสำเร็จ!</div>
+    <div class="complete-sub" id="complete-sub">ข้อมูลส่งเข้า AMW-MES เรียบร้อย</div>
+    <div class="summary-card">
+      <div class="summary-row"><span>Work Order</span><span class="mono" id="sum-wo">—</span></div>
+      <div class="summary-row"><span>พนักงาน</span><span id="sum-worker">—</span></div>
+      <div class="summary-row"><span>เครื่องจักร</span><span id="sum-machine">—</span></div>
+      <div class="summary-row"><span>เวลาเริ่ม</span><span class="mono" id="sum-start">—</span></div>
+      <div class="summary-row"><span>เวลาจบ</span><span class="mono" id="sum-end">—</span></div>
+      <div class="summary-row"><span>เวลาทำงาน (net)</span><span class="mono" id="sum-worktime">—</span></div>
+      <div class="summary-row"><span>Pause รวม</span><span class="mono" id="sum-pause">—</span></div>
+      <div class="summary-row"><span>ผลิตได้ (Good)</span><span class="mono" id="sum-good" style="color:var(--success)">—</span></div>
+      <div class="summary-row"><span>NG/Reject</span><span class="mono" id="sum-ng" style="color:var(--danger)">—</span></div>
+      <div class="summary-total"><span>%Achieve</span><span id="sum-achieve">—</span></div>
+    </div>
+    <button class="btn-new-job" onclick="newJob()">🔄 เริ่มงานใหม่</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 5: LIVE MONITOR ===== -->
+<div class="screen" id="screen-monitor">
+  <div class="topbar">
+    <button class="btn-back" onclick="backToWork()">← กลับ</button>
+    <div style="text-align:right">
+      <div class="topbar-title">Live Monitor</div>
+      <div class="topbar-sub">สถานะทุกสถานีแบบ real-time</div>
+    </div>
+  </div>
+  <div class="monitor-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="live-badge"><div class="live-dot"></div>LIVE — อัพเดตทุก 5 วิ</div>
+      <div id="monitor-clock" style="font-family:var(--mono);font-size:12px;color:var(--muted)"></div>
+    </div>
+
+    <!-- Summary KPI -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--success);font-family:var(--mono)">3</div>
+        <div style="font-size:10px;color:var(--muted)">กำลังผลิต</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--warning);font-family:var(--mono)" id="mon-paused-count">1</div>
+        <div style="font-size:10px;color:var(--muted)">Pause</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--danger);font-family:var(--mono)">1</div>
+        <div style="font-size:10px;color:var(--muted)">Breakdown</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--accent);font-family:var(--mono)" id="mon-total-qty">247</div>
+        <div style="font-size:10px;color:var(--muted)">ชิ้นรวม</div>
+      </div>
+    </div>
+
+    <!-- Station cards -->
+    <div class="station-grid" id="station-grid">
+      <!-- filled by JS -->
+    </div>
+
+    <!-- Today log table -->
+    <div class="log-card">
+      <div class="log-header">📋 Log วันนี้ทั้งโรงงาน</div>
+      <div class="log-list" id="factory-log">
+        <div class="log-item"><div class="log-dot" style="background:var(--success)"></div><div class="log-time">08:02</div><div class="log-text">สมชาย เริ่มงาน WO-002 / CNC-001</div><div class="log-dur"></div></div>
+        <div class="log-item"><div class="log-dot" style="background:var(--success)"></div><div class="log-time">08:05</div><div class="log-text">วิชัย เริ่มงาน WO-003 / BEND-001</div><div class="log-dur"></div></div>
+        <div class="log-item"><div class="log-dot" style="background:var(--warning)"></div><div class="log-time">10:15</div><div class="log-text">สมชาย Pause — พักเบรค</div><div class="log-dur">15 นาที</div></div>
+        <div class="log-item"><div class="log-dot" style="background:var(--success)"></div><div class="log-time">10:30</div><div class="log-text">สมชาย กลับมาผลิต</div><div class="log-dur"></div></div>
+        <div class="log-item"><div class="log-dot" style="background:var(--danger)"></div><div class="log-time">10:30</div><div class="log-text">WELD-001 Breakdown — แจ้งซ่อม</div><div class="log-dur"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="navbar">
+    <button class="nav-btn" onclick="backToWork()">
+      <div class="nav-btn-icon">⚙️</div>
+      <div class="nav-btn-label">ทำงาน</div>
+    </button>
+    <button class="nav-btn active">
+      <div class="nav-btn-icon">📡</div>
+      <div class="nav-btn-label">Live Monitor</div>
+    </button>
+  </div>
+</div>
+
+<!-- ===== PAUSE BOTTOM SHEET ===== -->
+<div class="pause-overlay" id="pause-overlay">
+  <div class="pause-sheet">
+    <div class="pause-title">⏸ เหตุผลที่ Pause</div>
+    <div class="pause-sub">เลือกสาเหตุที่หยุดผลิต — ระบบจะบันทึกเวลา</div>
+    <div class="pause-grid">
+      <button class="btn-pause-reason" onclick="setPauseReason('พักกลางวัน')">🍱 พักกลางวัน</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('พักเบรค')">☕ พักเบรค</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('เข้าห้องน้ำ')">🚽 เข้าห้องน้ำ</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('ตรวจสอบเครื่อง')">🔧 ตรวจสอบเครื่อง</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('ตรวจสอบวัตถุดิบ')">📦 ตรวจสอบวัตถุดิบ</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('ตรวจสอบเอกสาร')">📋 ตรวจสอบเอกสาร</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('อุบัติเหตุ')">⚠️ อุบัติเหตุ</button>
+      <button class="btn-pause-reason" onclick="setPauseReason('งานแทรก/สลับงาน')">🔄 งานแทรก/สลับงาน</button>
+    </div>
+    <button class="btn-resume" onclick="resumeWork()">▶ กลับมาผลิต</button>
+    <button class="btn-end-job" onclick="completeJob()">🏁 จบงาน</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let state = {
+  wo: 'WO-2606-002', item: 'FG-FR-X200', name: 'Frame XL-200',
+  machine: '', worker: '', jobno: '', drawing: '',
+  qtyTarget: 9, qtyGood: 0, qtyNG: 0,
+  startTime: null, endTime: null,
+  totalPause: 0, pauseStart: null, currentPauseReason: '',
+  isPaused: false, isRunning: false,
+  timerInterval: null, logs: []
+};
+
+// ===== SCREENS =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function simulateQR() {
+  // Simulate QR scan — in real app จะใช้ camera API
+  state.wo = 'WO-2606-002';
+  state.item = 'FG-FR-X200';
+  state.name = 'Frame XL-200';
+  state.qtyTarget = 9;
+  document.getElementById('disp-wo').textContent = state.wo;
+  document.getElementById('disp-item').textContent = state.item;
+  document.getElementById('disp-name').textContent = state.name;
+  document.getElementById('disp-target').textContent = `เป้า: 30 ชิ้น | เสร็จแล้ว: 21 ชิ้น | เหลือ: ${state.qtyTarget} ชิ้น`;
+  document.getElementById('inp-qty-target').value = state.qtyTarget;
+  showScreen('screen-login');
+}
+
+function goManual() {
+  showScreen('screen-login');
+}
+
+function startJob() {
+  const machine = document.getElementById('sel-machine').value;
+  const worker = document.getElementById('sel-worker').value;
+  if (!machine || !worker) {
+    alert('กรุณาเลือกเครื่องจักรและชื่อพนักงาน');
+    return;
+  }
+  state.machine = machine;
+  state.worker = worker;
+  state.jobno = document.getElementById('inp-jobno').value;
+  state.drawing = document.getElementById('inp-drawing').value;
+  state.qtyTarget = parseInt(document.getElementById('inp-qty-target').value) || 9;
+  state.qtyGood = 0; state.qtyNG = 0;
+  state.startTime = new Date();
+  state.totalPause = 0;
+  state.logs = [];
+  state.isRunning = true;
+  state.isPaused = false;
+
+  // Update UI
+  document.getElementById('work-wo-title').textContent = state.wo;
+  document.getElementById('work-machine-title').textContent = `${state.machine} | ${state.worker}`;
+  document.getElementById('qty-target-disp').textContent = state.qtyTarget;
+  document.getElementById('info-jobno').textContent = state.jobno;
+  document.getElementById('info-drawing').textContent = state.drawing;
+  document.getElementById('info-item').textContent = state.item;
+  
+  const startStr = state.startTime.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('start-time-disp').textContent = startStr;
+  document.getElementById('log-start-time').textContent = startStr;
+
+  addLog('success', 'เริ่มผลิต — ' + state.wo + ' / ' + state.machine);
+  startTimer();
+  updateQtyUI();
+  showScreen('screen-working');
+}
+
+// ===== TIMER =====
+function startTimer() {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+  if (!state.isRunning || state.isPaused) return;
+  const elapsed = Math.floor((new Date() - state.startTime) / 1000) - state.totalPause;
+  document.getElementById('timer-display').textContent = formatTime(elapsed);
+  document.getElementById('info-pause').textContent = formatTime(state.totalPause);
+}
+
+function formatTime(secs) {
+  if (secs < 0) secs = 0;
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+// ===== QTY =====
+function addQty(type) {
+  if (!state.isRunning || state.isPaused) return;
+  if (type === 'good') { state.qtyGood++; addLog('success', `Good +1 (รวม ${state.qtyGood} ชิ้น)`); }
+  else { state.qtyNG++; addLog('danger', `NG +1 (รวม ${state.qtyNG} ชิ้น)`); }
+  updateQtyUI();
+  if (state.qtyGood >= state.qtyTarget) {
+    setTimeout(() => { if (confirm('ผลิตครบเป้าแล้ว! ต้องการจบงานไหม?')) completeJob(); }, 300);
+  }
+}
+
+function undoQty() {
+  if (state.qtyGood > 0) { state.qtyGood--; addLog('warning', `ย้อน Good (รวม ${state.qtyGood} ชิ้น)`); }
+  updateQtyUI();
+}
+
+function updateQtyUI() {
+  document.getElementById('qty-good').textContent = state.qtyGood;
+  document.getElementById('qty-ng').textContent = state.qtyNG;
+  document.getElementById('qty-total-disp').textContent = state.qtyGood + state.qtyNG;
+  const pct = Math.min(100, Math.round((state.qtyGood / state.qtyTarget) * 100));
+  document.getElementById('qty-progress').style.width = pct + '%';
+}
+
+// ===== PAUSE =====
+function openPause() {
+  document.getElementById('pause-overlay').classList.add('open');
+}
+
+function setPauseReason(reason) {
+  if (!state.isPaused) {
+    state.isPaused = true;
+    state.pauseStart = new Date();
+    state.currentPauseReason = reason;
+    // Update timer card
+    document.getElementById('timer-card').classList.add('paused');
+    document.getElementById('timer-glow').classList.add('paused');
+    document.getElementById('timer-status').textContent = '⏸ ' + reason;
+    document.getElementById('timer-status').classList.add('paused');
+    document.getElementById('timer-display').classList.remove('running');
+    document.getElementById('timer-display').classList.add('paused');
+    addLog('warning', 'Pause — ' + reason);
+  }
+}
+
+function resumeWork() {
+  if (state.isPaused && state.pauseStart) {
+    const pauseDur = Math.floor((new Date() - state.pauseStart) / 1000);
+    state.totalPause += pauseDur;
+    addLog('success', `กลับมาผลิต (Pause ${formatTime(pauseDur)} — ${state.currentPauseReason})`);
+    state.isPaused = false;
+    state.pauseStart = null;
+    document.getElementById('timer-card').classList.remove('paused');
+    document.getElementById('timer-glow').classList.remove('paused');
+    document.getElementById('timer-status').textContent = '● กำลังผลิต';
+    document.getElementById('timer-status').classList.remove('paused');
+    document.getElementById('timer-display').classList.add('running');
+    document.getElementById('timer-display').classList.remove('paused');
+  }
+  document.getElementById('pause-overlay').classList.remove('open');
+}
+
+// ===== COMPLETE =====
+function completeJob() {
+  document.getElementById('pause-overlay').classList.remove('open');
+  if (state.isPaused && state.pauseStart) {
+    state.totalPause += Math.floor((new Date() - state.pauseStart) / 1000);
+  }
+  clearInterval(state.timerInterval);
+  state.endTime = new Date();
+  state.isRunning = false;
+
+  const workSecs = Math.floor((state.endTime - state.startTime) / 1000) - state.totalPause;
+  const achieve = state.qtyTarget > 0 ? Math.round((state.qtyGood / state.qtyTarget) * 100) : 0;
+
+  document.getElementById('sum-wo').textContent = state.wo;
+  document.getElementById('sum-worker').textContent = state.worker;
+  document.getElementById('sum-machine').textContent = state.machine;
+  document.getElementById('sum-start').textContent = state.startTime.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('sum-end').textContent = state.endTime.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('sum-worktime').textContent = formatTime(workSecs);
+  document.getElementById('sum-pause').textContent = formatTime(state.totalPause);
+  document.getElementById('sum-good').textContent = state.qtyGood + ' ชิ้น';
+  document.getElementById('sum-ng').textContent = state.qtyNG + ' ชิ้น';
+  document.getElementById('sum-achieve').textContent = achieve + '%';
+  document.getElementById('sum-achieve').style.color = achieve >= 90 ? 'var(--success)' : achieve >= 70 ? 'var(--warning)' : 'var(--danger)';
+  document.getElementById('complete-sub').textContent = `${state.wo} | ${state.worker} | ${state.machine}`;
+
+  // Simulate sending to Google Sheet
+  sendToSheet();
+  showScreen('screen-complete');
+}
+
+function sendToSheet() {
+  // จุดเชื่อม Google Sheet จริง — ใส่ Apps Script URL ที่นี่
+  const APPS_SCRIPT_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+  const payload = {
+    timestamp: new Date().toISOString(),
+    wo: state.wo, item: state.item, jobno: state.jobno,
+    drawing: state.drawing, machine: state.machine, worker: state.worker,
+    startTime: state.startTime?.toISOString(),
+    endTime: state.endTime?.toISOString(),
+    workSecs: Math.floor((state.endTime - state.startTime) / 1000) - state.totalPause,
+    pauseSecs: state.totalPause,
+    qtyGood: state.qtyGood, qtyNG: state.qtyNG,
+    qtyTarget: state.qtyTarget,
+    logs: state.logs
+  };
+  console.log('📤 ส่งข้อมูลไป Google Sheet:', payload);
+  // fetch(APPS_SCRIPT_URL, { method:'POST', body: JSON.stringify(payload) });
+}
+
+function newJob() {
+  showScreen('screen-scan');
+}
+
+// ===== LOG =====
+function addLog(type, text) {
+  const colors = { success: 'var(--success)', warning: 'var(--warning)', danger: 'var(--danger)', blue: 'var(--accent)' };
+  const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  state.logs.push({ type, text, time });
+  const list = document.getElementById('log-list');
+  const div = document.createElement('div');
+  div.className = 'log-item';
+  div.innerHTML = `<div class="log-dot" style="background:${colors[type]}"></div><div class="log-time">${time}</div><div class="log-text">${text}</div><div class="log-dur"></div>`;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+// ===== TABS (in working screen) =====
+function switchTab(tab) {
+  if (tab === 'monitor') showScreen('screen-monitor');
+}
+function backToWork() {
+  if (state.isRunning) showScreen('screen-working');
+  else showScreen('screen-scan');
+}
+
+// ===== LIVE MONITOR =====
+const stations = [
+  { id:'CNC-001', worker:'สมชาย ใจดี', wo:'WO-002', item:'Frame XL', status:'running', qty:21, timer:'02:14:33' },
+  { id:'LASER-001', worker:'อนันต์ ตั้งใจ', wo:'WO-003', item:'Panel B-05', status:'running', qty:36, timer:'03:02:11' },
+  { id:'BEND-001', worker:'วิชัย สมใจ', wo:'WO-003', item:'Panel B-05', status:'paused', qty:36, timer:'Pause: พักกลางวัน' },
+  { id:'WELD-001', worker:'—', wo:'—', item:'Breakdown', status:'breakdown', qty:0, timer:'Breakdown 2:30' },
+  { id:'QC-001', worker:'สุดา รักงาน', wo:'WO-001', item:'Bracket A01', status:'running', qty:50, timer:'01:45:00' },
+  { id:'CNC-002', worker:'—', wo:'—', item:'ว่าง', status:'idle', qty:0, timer:'ไม่มีงาน' },
+];
+
+function renderStations() {
+  const statusLabel = { running:'● กำลังผลิต', paused:'⏸ Pause', idle:'— ว่าง', breakdown:'⚠ Breakdown' };
+  const grid = document.getElementById('station-grid');
+  grid.innerHTML = stations.map(s => `
+    <div class="station-card ${s.status}">
+      <div class="station-name">${s.id}</div>
+      <div class="station-worker">${s.worker}</div>
+      <div class="station-job">${s.wo} | ${s.item}</div>
+      <div class="station-status ${s.status}">${statusLabel[s.status]}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px">
+        <div class="station-qty" style="color:${s.status==='running'?'var(--success)':s.status==='breakdown'?'var(--danger)':'var(--muted)'}">${s.qty}</div>
+        <div class="station-timer">${s.timer}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Simulate live update
+function liveUpdate() {
+  stations.forEach(s => {
+    if (s.status === 'running') {
+      s.qty += Math.random() < 0.3 ? 1 : 0;
+    }
+  });
+  renderStations();
+  document.getElementById('mon-total-qty').textContent = stations.reduce((a,s)=>a+s.qty,0);
+}
+
+renderStations();
+setInterval(liveUpdate, 5000);
+
+// Monitor clock
+function updateMonitorClock() {
+  const el = document.getElementById('monitor-clock');
+  if (el) el.textContent = new Date().toLocaleTimeString('th-TH');
+}
+setInterval(updateMonitorClock, 1000);
+updateMonitorClock();
+
+// Shift badge clock
+function updateShiftBadge() {
+  const h = new Date().getHours();
+  const badge = document.getElementById('shift-badge');
+  if (badge) {
+    if (h >= 8 && h < 17) badge.textContent = 'Shift: DAY';
+    else if (h >= 17 && h < 24) badge.textContent = 'Shift: EVENING';
+    else badge.textContent = 'Shift: NIGHT';
+  }
+}
+setInterval(updateShiftBadge, 60000);
+updateShiftBadge();
+
+// ===== ITEM ROWS (max 20) =====
+const MAX_ITEMS = 20;
+let itemRowCount = 0;
+
+function addItemRow(jobno='', drawing='', qty='') {
+  if (itemRowCount >= MAX_ITEMS) return;
+  itemRowCount++;
+  const n = itemRowCount;
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.id = 'irow-' + n;
+  row.innerHTML = `
+    <div class="item-row-num">${n}</div>
+    <input class="item-inp" id="ijob-${n}" placeholder="JOB-001" value="${jobno}" autocomplete="off">
+    <input class="item-inp" id="idwg-${n}" placeholder="DWG-001" value="${drawing}" autocomplete="off">
+    <input class="item-qty" id="iqty-${n}" type="number" placeholder="0" min="0" value="${qty}">
+    <button class="btn-del-row" onclick="removeItemRow(${n})" title="ลบ">✕</button>
+  `;
+  document.getElementById('item-rows').appendChild(row);
+  updateItemUI();
+}
+
+function removeItemRow(n) {
+  const el = document.getElementById('irow-' + n);
+  if (el) el.remove();
+  // recount
+  itemRowCount = document.querySelectorAll('.item-row').length;
+  // renumber
+  document.querySelectorAll('.item-row').forEach((r, i) => {
+    r.querySelector('.item-row-num').textContent = i + 1;
+  });
+  updateItemUI();
+}
+
+function updateItemUI() {
+  const count = document.querySelectorAll('.item-row').length;
+  document.getElementById('item-count-badge').textContent = count + '/20';
+  const left = MAX_ITEMS - count;
+  const btn = document.getElementById('btn-add-row');
+  const sl = document.getElementById('slots-left');
+  if (sl) sl.textContent = left;
+  if (btn) btn.style.display = left <= 0 ? 'none' : '';
+}
+
+function getItemRows() {
+  const rows = document.querySelectorAll('.item-row');
+  const result = [];
+  rows.forEach((r, i) => {
+    const n = i + 1;
+    const job = r.querySelector(`[id^="ijob-"]`)?.value?.trim() || '';
+    const dwg = r.querySelector(`[id^="idwg-"]`)?.value?.trim() || '';
+    const qty = parseInt(r.querySelector(`[id^="iqty-"]`)?.value) || 0;
+    if (job || dwg || qty) result.push({ seq: n, jobno: job, drawing: dwg, qty });
+  });
+  return result;
+}
+
+// Init first row
+addItemRow('JOB-2606-42', 'DWG-FX200', 9);
+
+// Override startJob to use item table
+const _origStartJob = startJob;
+window.startJob = function() {
+  const machine = document.getElementById('sel-machine').value;
+  const worker = document.getElementById('sel-worker').value;
+  if (!machine || !worker) { alert('กรุณาเลือกเครื่องจักรและชื่อพนักงาน'); return; }
+  const items = getItemRows();
+  if (items.length === 0) { alert('กรุณากรอกอย่างน้อย 1 แบบ (Job No. หรือ Drawing No.)'); return; }
+  
+  state.machine = machine;
+  state.worker = worker;
+  state.items = items;
+  // backward compat — ใช้แถวแรกเป็น primary
+  state.jobno = items[0]?.jobno || '';
+  state.drawing = items[0]?.drawing || '';
+  state.qtyTarget = items.reduce((sum, r) => sum + (r.qty || 0), 0) || 1;
+
+  state.qtyGood = 0; state.qtyNG = 0;
+  state.startTime = new Date();
+  state.totalPause = 0;
+  state.logs = [];
+  state.isRunning = true;
+  state.isPaused = false;
+
+  document.getElementById('work-wo-title').textContent = state.wo;
+  document.getElementById('work-machine-title').textContent = `${state.machine} | ${state.worker}`;
+  document.getElementById('qty-target-disp').textContent = state.qtyTarget;
+  document.getElementById('info-jobno').textContent = items.length > 1 ? items.map(r=>r.jobno||'—').join(', ') : state.jobno;
+  document.getElementById('info-drawing').textContent = items.length > 1 ? items.map(r=>r.drawing||'—').join(', ') : state.drawing;
+  document.getElementById('info-item').textContent = state.item;
+
+  const startStr = state.startTime.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('start-time-disp').textContent = startStr;
+  document.getElementById('log-start-time').textContent = startStr;
+
+  addLog('success', `เริ่มผลิต — ${state.wo} / ${state.machine} (${items.length} แบบ)`);
+  startTimer();
+  updateQtyUI();
+  showScreen('screen-working');
+};
+</script>
+</body>
+</html>
