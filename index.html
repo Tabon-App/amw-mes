@@ -3,55 +3,146 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mee ERP — กำลังนำท่านไปยัง Demo</title>
-  <script>
-    // ข้อมูล demo account (ฝังไว้เพื่อ auto-login)
-    var demoEmail = "testdemo@mee-erp.com";
-    var demoPassword = "testdemo1234";
-
-    // ส่งต่อไปยัง Mee ERP พร้อมแนบ email/password เป็น URL parameter
-    // *** สำคัญ: ฝั่งแอป React (Mee ERP) ต้องมีโค้ดอ่านค่า email/password
-    //     จาก URL แล้วเรียก signInWithEmailAndPassword ให้อัตโนมัติ
-    //     ไม่งั้นจะพาไปแค่หน้า login เฉยๆ ไม่ auto-fill ให้
-    var targetUrl = "https://mee-erp-production.web.app/login"
-      + "?email=" + encodeURIComponent(demoEmail)
-      + "&password=" + encodeURIComponent(demoPassword)
-      + "&auto=1";
-
-    window.location.replace(targetUrl);
-  </script>
-  <meta http-equiv="refresh" content="1; url=https://mee-erp-production.web.app/login">
+  <title>Mee ERP — Demo Login</title>
   <style>
     body {
       margin: 0;
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Segoe UI', 'Noto Sans Thai', sans-serif;
       background: #0f172a;
       color: #f1f5f9;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
       text-align: center;
     }
-    .box { padding: 24px; }
-    .spinner {
-      width: 36px;
-      height: 36px;
-      border: 4px solid #334155;
-      border-top-color: #38bdf8;
-      border-radius: 50%;
-      margin: 0 auto 16px;
-      animation: spin 0.8s linear infinite;
+    h1 {
+      font-size: 20px;
+      margin: 0 0 4px;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    a { color: #38bdf8; }
+    p.sub {
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 0 0 24px;
+    }
+    label {
+      display: block;
+      text-align: left;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      margin-top: 16px;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .password-wrap {
+      position: relative;
+    }
+    .password-wrap input {
+      padding-right: 44px;
+    }
+    .eye-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px;
+      margin: 0;
+      width: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .eye-toggle svg {
+      width: 20px;
+      height: 20px;
+      stroke: #94a3b8;
+    }
+    .eye-toggle:hover svg { stroke: #f1f5f9; }
+    button[type="submit"] {
+      width: 100%;
+      margin-top: 24px;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover { background: #0ea5e9; }
+    .note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #64748b;
+    }
   </style>
 </head>
 <body>
-  <div class="box">
-    <div class="spinner"></div>
-    <p>กำลังนำท่านไปยัง Mee ERP Demo...</p>
-    <p><a href="https://mee-erp-production.web.app/login">คลิกที่นี่หากไม่ถูกนำไปอัตโนมัติ</a></p>
+  <div class="card">
+    <h1>Mee ERP</h1>
+    <p class="sub">คลิกปุ่มด้านล่างเพื่อเข้าสู่ระบบ Demo</p>
+
+    <form id="loginForm" action="https://mee-erp-production.web.app/login" method="GET" autocomplete="on">
+      <label for="email">อีเมล</label>
+      <input type="email" id="email" name="email" value="testdemo@mee-erp.com" autocomplete="username" required>
+
+      <label for="password">รหัสผ่าน</label>
+      <div class="password-wrap">
+        <input type="password" id="password" name="password" value="testdemo1234" autocomplete="current-password" required>
+        <button type="button" class="eye-toggle" id="eyeToggle" aria-label="แสดง/ซ่อนรหัสผ่าน">
+          <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <button type="submit">เข้าสู่ระบบ Demo</button>
+    </form>
+
+    <p class="note">ระบบจะถามว่าต้องการบันทึกรหัสผ่านไว้ในเครื่องหรือไม่ หลังจากนั้นจะพาไปยัง Mee ERP</p>
   </div>
+
+  <script>
+    var pwInput = document.getElementById('password');
+    var toggleBtn = document.getElementById('eyeToggle');
+    var eyeIcon = document.getElementById('eyeIcon');
+
+    var eyeOpen = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"></path><circle cx="12" cy="12" r="3"></circle>';
+    var eyeClosed = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.06"></path><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.22 4.56"></path><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+
+    toggleBtn.addEventListener('click', function () {
+      if (pwInput.type === 'password') {
+        pwInput.type = 'text';
+        eyeIcon.innerHTML = eyeClosed;
+      } else {
+        pwInput.type = 'password';
+        eyeIcon.innerHTML = eyeOpen;
+      }
+    });
+  </script>
 </body>
 </html>
